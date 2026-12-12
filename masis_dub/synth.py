@@ -39,7 +39,7 @@ class Voice:
             x = self.voc[max(0, int((line["a"] - 0.05) * self.vsr)):int((line["b"] + 0.08) * self.vsr)]
             p = os.path.join(self.work, f"ref-{key:05d}.wav")
             sf.write(p, resample(x, self.vsr, 24000), 24000)
-            self.prompts[key] = self.m.create_voice_clone_prompt(ref_audio=p, ref_text=line["text"])
+            self.prompts[key] = self.m.create_voice_clone_prompt(ref_audio=p, ref_text=line.get("reference_text",line["text"]))
         return self.prompts[key]
 
     def say(self, text, ref_line, lang, duration=None, seed=1):

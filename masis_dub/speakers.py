@@ -208,6 +208,8 @@ def cluster(lines, fp, threshold=0.6, n_speakers=None):
         for l in lines:
             l["speaker"] = "Speaker 1"
         return
+    if n_speakers is not None:
+        n_speakers = max(1,min(n_speakers,len(idx)))
     X = np.stack([lines[i]["emb"] for i in idx])
     kw = {"n_clusters": n_speakers} if n_speakers else {"n_clusters": None, "distance_threshold": threshold}
     lab = AgglomerativeClustering(metric="cosine", linkage="average", **kw).fit_predict(X)

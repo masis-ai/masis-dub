@@ -31,3 +31,6 @@ dubber-web = "masis_dub.web:main"
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[project.optional-dependencies]
+turns = ["onnxruntime>=1.20", "librosa>=0.10", "opencv-python-headless>=4.10"]

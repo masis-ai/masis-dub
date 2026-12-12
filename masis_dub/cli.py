@@ -39,6 +39,12 @@ def parse():
     p.add_argument("--audio-track", type=int, help="ffprobe stream index of the audio track to use")
     p.add_argument("--quick", action="store_true", help="separate a stereo mix in one pass, even for 5.1 (faster)")
     p.add_argument("--speakers", type=int, help="number of speakers when there is no script (default: detect)")
+    p.add_argument("--diarizer", choices=["auto","ecapa","sortformer","community"], default="auto",
+                   help="auto uses a cached Sortformer, otherwise ECAPA")
+    p.add_argument("--diarizer-model", help="local Sortformer ONNX or approved Community-1 pipeline path")
+    p.add_argument("--dialogue-context", action="store_true", help="ask the translation backend for speaker turn hints")
+    p.add_argument("--face-model", help="optional OpenCV YuNet ONNX model for mouth motion")
+    p.add_argument("--visual-source", help=argparse.SUPPRESS)
     p.add_argument("--speaker-threshold", type=float, default=0.6, help="voice clustering distance (higher = fewer speakers)")
     p.add_argument("--whisper-model", help="default large-v3 on NVIDIA, large-v3-turbo elsewhere")
     p.add_argument("--effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"],
@@ -139,26 +145,30 @@ def main():
 
     # 4: lines + speakers + references
     if "lines" in redo or not os.path.exists(W("lines.json")):
-        from .speakers import Fingerprint, align, cluster, cut_lines, pick_references, spoken_span
-        # word -> sentence index from the word times (a new sentence where whisper's text has an end mark)
-        asr, seg = [], 0
-        for s, e, w in wj["words"]:
-            asr.append((s, e, w, seg))
-            if w.rstrip().endswith((".", "?", "!", "。", "？", "！")):
-                seg += 1
+        from .speakers import Fingerprint, align, cut_lines, pick_references
+        from .detection import detect, enrich, load_turns, segments
+        from .turns import Turns
+        fp = Fingerprint(voc, vsr)
         if script:
+            asr = segments(wj["words"], Turns())
             who, matched = align(asr, script)
             lines = cut_lines(asr, who, matched)
+            for l in lines:
+                enrich(l, fp, voc, vsr)
+            pick_references(lines, fp)
         else:
-            lines = cut_lines(asr)
-        fp = Fingerprint(voc, vsr)
-        for l in lines:
-            l["a"], l["b"] = spoken_span(voc, vsr, l["start"], l["end"])
-            l["emb"] = fp(l["a"], l["b"])
-        if not script:
-            cluster(lines, fp, a.speaker_threshold, a.speakers)
-        pick_references(lines, fp)
+            from .translate import dialogue_hints
+            from .visual import mouth_activity
+            turns = load_turns(fp.y16, a.diarizer, a.diarizer_model)
+            context = (lambda rows: dialogue_hints(rows, a.translator)) if a.dialogue_context else None
+            visual = None
+            if a.face_model and (a.visual_source or any(s.get("codec_type")=="video" for s in info["streams"])):
+                visual = lambda rows: mouth_activity(a.visual_source or src, rows, a.face_model, t0)
+            lines = detect(wj["words"], voc, vsr, fp, turns, a.speaker_threshold, a.speakers, context, visual)
+            log(f"speaker review: {sum(l['review'] for l in lines)} of {len(lines)} lines")
         fp.close()
+        if not lines:
+            sys.exit("no usable dialogue found")
         for l in lines:
             l.pop("emb", None)
             l["a"], l["b"] = round(l["a"], 3), round(l["b"], 3)
