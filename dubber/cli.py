@@ -49,8 +49,28 @@ def parse():
     p.add_argument("--translate-only", action="store_true", help="stop after the translation so you can edit it")
     p.add_argument("--redo", choices=["separate", "words", "lines", "translation"],
                    help="redo from this step even if it is saved")
+    p.add_argument("--soundtrack-only", action="store_true", help=argparse.SUPPRESS)  # stop at work/dub.<lang>.flac
     p.add_argument("--version", action="version", version=f"dubber {__version__}")
     return p.parse_args()
+
+
+def mux(src, info, st, dub, out, ranged, t0, t1, lang):
+    """Video + the dub as the first (default) audio track + the original audio as the second."""
+    log("writing the video")
+    rng = ["-ss", str(t0), "-t", str(t1 - t0)] if ranged else []
+    has_video = any(s.get("codec_type") == "video" for s in info["streams"])
+    args = [*rng, "-i", src, "-i", dub]
+    if has_video:
+        args += ["-map", "0:v:0"]
+    args += ["-map", "1:a", "-map", f"0:{st['index']}"]
+    if has_video:
+        args += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20"] if ranged else ["-c:v", "copy"]
+    args += ["-c:a:0", "aac", "-b:a:0", "192k", "-c:a:1", "aac" if ranged or out.endswith(".mp4") else "copy",
+             "-metadata:s:a:0", f"title=Dub ({lang})", "-metadata:s:a:1", "title=Original",
+             "-disposition:a:0", "default", "-disposition:a:1", "0", "-shortest"]
+    if out.endswith(".mp4"):
+        args += ["-movflags", "+faststart"]
+    ffmpeg(*args, out)
 
 
 def main():
@@ -72,9 +92,10 @@ def main():
     redo = set(order[order.index(a.redo):]) if a.redo else set()
     log(f"dubber {__version__}: {os.path.basename(src)} -> {a.lang}, work folder {work}")
 
-    # 1-2: audio and separation
-    from .separate import audio_stream, separate
+    from .separate import audio_stream
     st = audio_stream(src, a.audio_track)
+    # 1-2: audio and separation
+    from .separate import separate
     if "separate" in redo or not (os.path.exists(W("voices.wav")) and os.path.exists(W("background.wav"))):
         rng = ["-ss", str(t0), "-t", str(t1 - t0)] if ranged else []
         ffmpeg(*rng, "-i", src, "-map", f"0:{st['index']}", "-c:a", "pcm_f32le", W("audio.wav"))
@@ -164,22 +185,12 @@ def main():
     pk = np.abs(mix).max()
     if pk > 0.98:
         mix *= 0.98 / pk
+    if a.soundtrack_only:
+        sf.write(W(f"dub.{a.lang}.flac"), mix, bsr, subtype="PCM_16")
+        log(f"soundtrack written: {W(f'dub.{a.lang}.flac')}")
+        return
     sf.write(W(f"dub.{a.lang}.wav"), mix, bsr, subtype="PCM_16")
-    log("writing the video")
-    rng = ["-ss", str(t0), "-t", str(t1 - t0)] if ranged else []
-    has_video = any(s.get("codec_type") == "video" for s in info["streams"])
-    args = [*rng, "-i", src, "-i", W(f"dub.{a.lang}.wav")]
-    if has_video:
-        args += ["-map", "0:v:0"]
-    args += ["-map", "1:a", "-map", f"0:{st['index']}"]
-    if has_video:
-        args += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20"] if ranged else ["-c:v", "copy"]
-    args += ["-c:a:0", "aac", "-b:a:0", "192k", "-c:a:1", "aac" if ranged or out.endswith(".mp4") else "copy",
-             "-metadata:s:a:0", f"title=Dub ({a.lang})", "-metadata:s:a:1", "title=Original",
-             "-disposition:a:0", "default", "-disposition:a:1", "0", "-shortest"]
-    if out.endswith(".mp4"):
-        args += ["-movflags", "+faststart"]
-    ffmpeg(*args, out)
+    mux(src, info, st, W(f"dub.{a.lang}.wav"), out, ranged, t0, t1, a.lang)
     log(f"done: {out}")
     log(f"per-line log: {W(f'log.{a.lang}.txt')}; edit {tp} and rerun to change any line")
 

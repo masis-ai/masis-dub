@@ -11,7 +11,7 @@ dependencies = [
   "numpy",
   "soundfile",
   "scikit-learn",
-  "audio-separator[cpu]>=0.30",
+  "audio-separator[cpu]>=0.49",
   "rotary-embedding-torch>=0.6.1,<0.7",  # newer releases silently break the RoFormer separation models
   "faster-whisper>=1.1",
   "speechbrain>=1.0",
@@ -23,6 +23,7 @@ dependencies = [
 
 [project.scripts]
 dubber = "dubber.cli:main"
+dubber-web = "dubber.web:main"
 
 [build-system]
 requires = ["hatchling"]

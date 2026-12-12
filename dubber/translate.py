@@ -86,7 +86,8 @@ def ask_openai(sys_prompt, msg, schema):
     return json.loads(c.message.content)
 
 
-def translate(lines, lang, lang_name=None, style=None, title=None, effort="medium", backend="auto"):
+def translate(lines, lang, lang_name=None, style=None, title=None, effort="medium", backend="auto", context=None):
+    """context: lines to show around a small batch (for redoing single lines)."""
     backend = pick_backend(backend)
     client = None
     if backend == "api":
@@ -102,14 +103,14 @@ def translate(lines, lang, lang_name=None, style=None, title=None, effort="mediu
     out = {}
     for b0 in range(0, len(lines), BATCH):
         chunk = lines[b0:b0 + BATCH]
-        before = lines[max(0, b0 - 20):b0]
+        before = context if context is not None else lines[max(0, b0 - 20):b0]
         def row(l):
             return {"id": l["id"], "speaker": l["speaker"], "seconds": round(l["b"] - l["a"], 1), "text": l["text"]}
         msg = ""
         if title:
             msg += f"Show / film: {title}\n\n"
         if before:
-            msg += "Earlier lines, for context only (already translated):\n"
+            msg += "Nearby lines, for context only (already translated):\n"
             msg += "\n".join(json.dumps(row(l), ensure_ascii=False) for l in before) + "\n\n"
         msg += f"Translate these {len(chunk)} lines into {lang_name}:\n"
         msg += "\n".join(json.dumps(row(l), ensure_ascii=False) for l in chunk)

@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 test-output/
 windows/*.exe
+mac/Dubber.app/
+.DS_Store

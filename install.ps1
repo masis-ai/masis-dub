@@ -64,6 +64,7 @@ Check "Installing dubber"
 
 $shim = Join-Path $BinDir "dubber.cmd"
 Set-Content -Path $shim -Value "@`"$Venv\Scripts\dubber.exe`" %*" -Encoding ASCII
+Set-Content -Path (Join-Path $BinDir "dubber-web.cmd") -Value "@`"$Venv\Scripts\dubber-web.exe`" %*" -Encoding ASCII
 
 $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
 if (-not ($userPath -split ";" | Where-Object { $_ -eq $BinDir })) {

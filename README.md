@@ -90,6 +90,16 @@ Every step is saved in the work folder (`<video>.dubber/`), so a rerun only redo
 
 Options: `dubber --help`.
 
+## In your browser
+
+```
+dubber-web
+```
+
+opens a small page on this computer (http://127.0.0.1:8790): choose a video, pick the language, click **Dub video**,
+and download the dubbed video when it's done. It runs the same `dubber` command on your machine; nothing is uploaded
+anywhere. Uploads and results stay in `~/.dubber/web/` until you delete them.
+
 ## Limits
 
 - Without a script, two speakers with very similar voices can end up as one speaker. Use `--speakers N`,

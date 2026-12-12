@@ -67,6 +67,7 @@ else
 fi
 
 ln -sf "$HOME_DIR/venv/bin/dubber" "$BIN_DIR/dubber"
+ln -sf "$HOME_DIR/venv/bin/dubber-web" "$BIN_DIR/dubber-web"
 
 say "Done."
 case ":$PATH:" in
@@ -75,8 +76,10 @@ case ":$PATH:" in
 esac
 cat <<EOF
 
-Translation uses Claude: set an API key, or have Claude Code (`claude`) installed and signed in. API key (https://console.anthropic.com/settings/keys):
-  export ANTHROPIC_API_KEY=sk-ant-...
+Translation needs one of:
+  export ANTHROPIC_API_KEY=sk-ant-...   (https://console.anthropic.com/settings/keys)
+  export OPENAI_API_KEY=sk-...          (https://platform.openai.com/api-keys)
+  or Claude Code (claude) installed and signed in
 
 Then:
   dubber my-video.mkv --lang es
