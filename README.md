@@ -6,6 +6,9 @@ Dub a video into another language, in the original actors' voices, on your own m
 dubber episode.mkv --lang es
 ```
 
+**[See examples →](https://masis.ai/examples/)** anime trailers dubbed from Japanese to English, and a scene
+from *Night of the Living Dead* dubbed into Spanish and French. Switch between the original and the dub while it plays.
+
 What it does:
 
 1. **Separates** the soundtrack into dialogue and background (music + effects) with Mel-Band RoFormer models.
