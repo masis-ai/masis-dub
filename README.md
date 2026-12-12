@@ -1,7 +1,6 @@
 <p align="center"><img src="docs/banner.png" alt="masis-dub: auto-dub videos into 600+ languages" width="100%"></p>
 
 <p align="center">
-<a href="https://masis.ai/examples/"><b>Examples</b></a> ·
 <a href="#install"><b>Install</b></a> ·
 <a href="https://github.com/masis-ai/masis-dub/releases/latest"><b>Windows installer</b></a>
 </p>
@@ -20,9 +19,6 @@ Sarazanmai PV © イクニラッパー／シリコマンダーズ, CC BY 3.0.</s
 ```
 masis-dub episode.mkv --lang es
 ```
-
-**[See examples →](https://masis.ai/examples/)** anime trailers dubbed from Japanese to English, and a scene
-from *Night of the Living Dead* dubbed into Spanish and French. Switch between the original and the dub while it plays.
 
 What it does:
 
