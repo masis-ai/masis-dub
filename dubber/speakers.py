@@ -100,6 +100,20 @@ def align(asr, script):
 
 # ---------------- lines ----------------
 
+def _cjk(ch):
+    o = ord(ch)
+    return 0x3000 <= o <= 0x9fff or 0xac00 <= o <= 0xd7af or 0xff00 <= o <= 0xffef
+
+
+def join_words(words):
+    """Join words with spaces, except between Japanese/Chinese/Korean characters, which whisper splits one by one."""
+    out = ""
+    for w in words:
+        if out and not (_cjk(out[-1]) or _cjk(w[0])):
+            out += " "
+        out += w
+    return out.strip()
+
 def cut_lines(asr, who=None, matched=None):
     """asr = [(start, end, word, segment)]; who = speaker per word (script) or None."""
     lines, cur = [], None
@@ -138,7 +152,7 @@ def cut_lines(asr, who=None, matched=None):
         e = min(l["end"] + 0.15, (l["end"] + nxt) / 2)
         if e - s >= 0.25:
             out.append({"id": len(out), "start": round(s, 3), "end": round(e, 3), "speaker": l["speaker"],
-                        "text": " ".join(l["words"]).strip()})
+                        "text": join_words(l["words"])})
     return out
 
 
