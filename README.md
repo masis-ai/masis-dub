@@ -26,11 +26,14 @@ What it does:
 
 ## Install
 
-macOS / Linux:
+macOS:
 
 ```sh
 curl -LsSf https://raw.githubusercontent.com/masis-ai/dubber/main/install.sh | sh
 ```
+
+Linux: the same command. With an NVIDIA GPU (found through `nvidia-smi`) it installs PyTorch for CUDA 12.8,
+otherwise the CPU build, which works but is much slower.
 
 Windows: download **dubber-setup.exe** from the
 [latest release](https://github.com/masis-ai/dubber/releases/latest) and run it. It asks for a translation key,
@@ -43,7 +46,17 @@ Or, in PowerShell:
 powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/masis-ai/dubber/main/install.ps1 | iex"
 ```
 
-Everything goes into `~/.dubber`: a Python environment made with [uv](https://docs.astral.sh/uv/), and the models
+With pip, if you'd rather manage Python yourself (Python 3.10 to 3.12, any OS):
+
+```sh
+pip install git+https://github.com/masis-ai/dubber
+```
+
+That gives you the `dubber` and `dubber-web` commands. ffmpeg is used from your system if it's installed, otherwise
+a static build is downloaded on the first run. On Linux with an NVIDIA GPU, install the CUDA build of PyTorch first
+(`pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu128`) so pip doesn't pick another one.
+
+With the installers, everything goes into `~/.dubber`: a Python environment made with [uv](https://docs.astral.sh/uv/), and the models
 (about 6 GB), which download on the first run. To uninstall, delete `~/.dubber` and `~/.local/bin/dubber`.
 
 Translation needs one of these (checked in this order):
