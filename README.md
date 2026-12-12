@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.png" alt="dubber: dub any video into another language in the original voices, on your own machine" width="100%"></p>
+<p align="center"><img src="docs/banner.png" alt="dubber: auto-dub videos into 600+ languages" width="100%"></p>
 
 <p align="center">
 <a href="https://masis.ai/examples/"><b>Examples</b></a> ·
