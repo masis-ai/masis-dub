@@ -3,8 +3,7 @@
 <p align="center">
 <a href="https://masis.ai/examples/"><b>Examples</b></a> ·
 <a href="#install"><b>Install</b></a> ·
-<a href="https://github.com/masis-ai/dubber/releases/latest"><b>Windows installer</b></a> ·
-<a href="https://masis.ai"><b>masis.ai</b></a>
+<a href="https://github.com/masis-ai/dubber/releases/latest"><b>Windows installer</b></a>
 </p>
 
 # dubber
