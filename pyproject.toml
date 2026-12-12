@@ -4,7 +4,7 @@ version = "0.2.0"
 description = "Dub a video into another language: separate voices from background, transcribe, translate (Claude, OpenAI or a local model), re-voice every line in each speaker's own voice, mix back."
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
-license = "MIT"
+license = "Apache-2.0"
 dependencies = [
   "torch>=2.4",
   "torchaudio>=2.4",

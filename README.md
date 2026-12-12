@@ -163,7 +163,7 @@ Your own model works too: `--voice-model mypackage.module:MyVoice`, a class with
 
 ## Models and licences
 
-masis-dub's own code is MIT-licensed. It downloads and runs these models, each under its own terms:
+masis-dub's own code is licensed under Apache-2.0. It downloads and runs these models, each under its own terms:
 
 - Voice model, one of:
   - [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) (code Apache-2.0; weights **CC BY-NC**, non-commercial only)
