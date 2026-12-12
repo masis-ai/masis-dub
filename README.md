@@ -26,18 +26,18 @@ What it does:
 macOS / Linux:
 
 ```sh
-curl -LsSf https://raw.githubusercontent.com/ando818/dubber/main/install.sh | sh
+curl -LsSf https://raw.githubusercontent.com/masis-ai/dubber/main/install.sh | sh
 ```
 
 Windows: download **dubber-setup.exe** from the
-[latest release](https://github.com/ando818/dubber/releases/latest) and run it. It asks for a translation key,
+[latest release](https://github.com/masis-ai/dubber/releases/latest) and run it. It asks for a translation key,
 installs everything for your user (no admin), and puts a **Dubber** icon on the desktop: drag a video onto it, type the
 language, done. (Windows SmartScreen may warn because the installer isn't signed: More info > Run anyway.)
 
 Or, in PowerShell:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/ando818/dubber/main/install.ps1 | iex"
+powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/masis-ai/dubber/main/install.ps1 | iex"
 ```
 
 Everything goes into `~/.dubber`: a Python environment made with [uv](https://docs.astral.sh/uv/), and the models

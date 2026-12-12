@@ -1,10 +1,10 @@
 #!/usr/bin/env sh
 # dubber installer for macOS and Linux:
-#   curl -LsSf https://raw.githubusercontent.com/ando818/dubber/main/install.sh | sh
+#   curl -LsSf https://raw.githubusercontent.com/masis-ai/dubber/main/install.sh | sh
 # Installs into ~/.dubber (Python env + models) and puts `dubber` in ~/.local/bin.
 set -eu
 
-REPO="${DUBBER_REPO:-ando818/dubber}"
+REPO="${DUBBER_REPO:-masis-ai/dubber}"
 REF="${DUBBER_REF:-main}"
 HOME_DIR="${DUBBER_HOME:-$HOME/.dubber}"
 BIN_DIR="$HOME/.local/bin"

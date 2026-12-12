@@ -1,9 +1,9 @@
 # dubber installer for Windows (PowerShell):
-#   powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/ando818/dubber/main/install.ps1 | iex"
+#   powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/masis-ai/dubber/main/install.ps1 | iex"
 # Installs into %USERPROFILE%\.dubber and adds a `dubber` command to %USERPROFILE%\.local\bin.
 $ErrorActionPreference = "Stop"
 
-$Repo = if ($env:DUBBER_REPO) { $env:DUBBER_REPO } else { "ando818/dubber" }
+$Repo = if ($env:DUBBER_REPO) { $env:DUBBER_REPO } else { "masis-ai/dubber" }
 $Ref = if ($env:DUBBER_REF) { $env:DUBBER_REF } else { "main" }
 $HomeDir = if ($env:DUBBER_HOME) { $env:DUBBER_HOME } else { Join-Path $env:USERPROFILE ".dubber" }
 $BinDir = Join-Path $env:USERPROFILE ".local\bin"
