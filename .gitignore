@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+*.dubber/
+.venv/
+test-output/

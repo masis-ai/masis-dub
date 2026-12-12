@@ -1,0 +1,79 @@
+# dubber installer for Windows (PowerShell):
+#   powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/ando818/dubber/main/install.ps1 | iex"
+# Installs into %USERPROFILE%\.dubber and adds a `dubber` command to %USERPROFILE%\.local\bin.
+$ErrorActionPreference = "Stop"
+
+$Repo = if ($env:DUBBER_REPO) { $env:DUBBER_REPO } else { "ando818/dubber" }
+$Ref = if ($env:DUBBER_REF) { $env:DUBBER_REF } else { "main" }
+$HomeDir = if ($env:DUBBER_HOME) { $env:DUBBER_HOME } else { Join-Path $env:USERPROFILE ".dubber" }
+$BinDir = Join-Path $env:USERPROFILE ".local\bin"
+New-Item -ItemType Directory -Force -Path $HomeDir, $BinDir | Out-Null
+
+function Say($m) { Write-Host $m -ForegroundColor Cyan }
+
+if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+    $uvExe = Join-Path $BinDir "uv.exe"
+    if (-not (Test-Path $uvExe)) {
+        Say "Installing uv"
+        $env:UV_NO_MODIFY_PATH = "1"
+        powershell -ExecutionPolicy Bypass -c "irm https://astral.sh/uv/install.ps1 | iex"
+    }
+    $env:Path = "$BinDir;$env:Path"
+}
+
+Say "Downloading dubber ($Repo@$Ref)"
+if ($env:DUBBER_SRC) {
+    $Src = $env:DUBBER_SRC
+} else {
+    $Src = Join-Path $HomeDir "src"
+    $zip = Join-Path $env:TEMP "dubber-src.zip"
+    $tmp = Join-Path $env:TEMP "dubber-src"
+    Invoke-WebRequest -UseBasicParsing "https://github.com/$Repo/archive/$Ref.zip" -OutFile $zip
+    if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+    Expand-Archive $zip -DestinationPath $tmp
+    if (Test-Path $Src) { Remove-Item -Recurse -Force $Src }
+    Move-Item (Get-ChildItem $tmp | Select-Object -First 1).FullName $Src
+    Remove-Item -Force $zip
+}
+
+Say "Creating the Python environment"
+$Venv = Join-Path $HomeDir "venv"
+uv venv --quiet --allow-existing --python 3.11 $Venv
+$Py = Join-Path $Venv "Scripts\python.exe"
+
+# PyTorch comes from its own index, resolved together with everything else so nothing can swap it afterwards
+if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
+    Say "NVIDIA GPU found: using PyTorch with CUDA 12.8"
+    $TorchIndex = "https://download.pytorch.org/whl/cu128"
+} else {
+    Say "No NVIDIA GPU found: using CPU PyTorch (works, but slowly)"
+    $TorchIndex = "https://download.pytorch.org/whl/cpu"
+}
+
+Say "Installing dubber (a few minutes)"
+uv pip install --python $Py --quiet torch torchaudio --index-url $TorchIndex
+# keep exactly that build while the rest installs
+$Pin = Join-Path $HomeDir "torch-pin.txt"
+& $Py -c "import importlib.metadata as m; print('\n'.join(f'{p}=={m.version(p)}' for p in ('torch', 'torchaudio')))" | Set-Content -Encoding ASCII $Pin
+uv pip install --python $Py --quiet -c $Pin --extra-index-url $TorchIndex --index-strategy unsafe-best-match $Src
+
+$shim = Join-Path $BinDir "dubber.cmd"
+Set-Content -Path $shim -Value "@`"$Venv\Scripts\dubber.exe`" %*" -Encoding ASCII
+
+$userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+if (-not ($userPath -split ";" | Where-Object { $_ -eq $BinDir })) {
+    [Environment]::SetEnvironmentVariable("Path", "$BinDir;$userPath", "User")
+    Say "Added $BinDir to your PATH (open a new terminal)."
+}
+
+Write-Host @"
+
+Done. Translation uses Claude: set an API key, or have Claude Code (`claude`) installed and signed in. API key (https://console.anthropic.com/settings/keys):
+  setx ANTHROPIC_API_KEY sk-ant-...
+
+Then, in a new terminal:
+  dubber my-video.mkv --lang es
+  dubber my-video.mkv --lang hy --style "simple words for small kids" --start 30 --end 60
+
+Models (~6 GB) download on first run into $HomeDir\models.
+"@

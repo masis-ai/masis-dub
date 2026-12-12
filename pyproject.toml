@@ -1,0 +1,27 @@
+[project]
+name = "dubber"
+version = "0.1.0"
+description = "Dub a video into another language: separate voices from background, transcribe, translate with Claude, re-voice every line in each speaker's own voice, mix back."
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+license = "MIT"
+dependencies = [
+  "torch>=2.4",
+  "torchaudio>=2.4",
+  "numpy",
+  "soundfile",
+  "scikit-learn",
+  "audio-separator[cpu]>=0.30",
+  "faster-whisper>=1.1",
+  "speechbrain>=1.0",
+  "omnivoice>=0.2.1",
+  "anthropic>=0.70",
+  "static-ffmpeg",
+]
+
+[project.scripts]
+dubber = "dubber.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

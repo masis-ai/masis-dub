@@ -1,0 +1,86 @@
+#!/usr/bin/env sh
+# dubber installer for macOS and Linux:
+#   curl -LsSf https://raw.githubusercontent.com/ando818/dubber/main/install.sh | sh
+# Installs into ~/.dubber (Python env + models) and puts `dubber` in ~/.local/bin.
+set -eu
+
+REPO="${DUBBER_REPO:-ando818/dubber}"
+REF="${DUBBER_REF:-main}"
+HOME_DIR="${DUBBER_HOME:-$HOME/.dubber}"
+BIN_DIR="$HOME/.local/bin"
+
+say() { printf '\033[1m%s\033[0m\n' "$*"; }
+
+mkdir -p "$HOME_DIR" "$BIN_DIR"
+
+# uv: fast Python + package manager (installs its own Python, nothing system-wide)
+if ! command -v uv >/dev/null 2>&1; then
+  if [ -x "$HOME/.local/bin/uv" ]; then
+    PATH="$HOME/.local/bin:$PATH"
+  else
+    say "Installing uv"
+    curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh
+    PATH="$HOME/.local/bin:$PATH"
+  fi
+fi
+
+say "Downloading dubber ($REPO@$REF)"
+if [ -n "${DUBBER_SRC:-}" ]; then
+  SRC="$DUBBER_SRC"                     # install from a local checkout
+else
+  SRC="$HOME_DIR/src"
+  rm -rf "$SRC.new" && mkdir -p "$SRC.new"
+  curl -LsSf "https://github.com/$REPO/archive/$REF.tar.gz" | tar -xz -C "$SRC.new" --strip-components=1
+  rm -rf "$SRC" && mv "$SRC.new" "$SRC"
+fi
+
+say "Creating the Python environment"
+uv venv --quiet --allow-existing --python 3.11 "$HOME_DIR/venv"
+PY="$HOME_DIR/venv/bin/python"
+
+# PyTorch comes from its own index (CUDA build on NVIDIA machines); it is resolved together with everything else so
+# no package can swap it for a mismatched build afterwards
+TORCH_INDEX=""
+case "$(uname -s)" in
+  Linux)
+    if command -v nvidia-smi >/dev/null 2>&1; then
+      say "NVIDIA GPU found: using PyTorch with CUDA 12.8"
+      TORCH_INDEX="https://download.pytorch.org/whl/cu128"
+    else
+      say "No NVIDIA GPU found: using CPU PyTorch (works, but slowly)"
+      TORCH_INDEX="https://download.pytorch.org/whl/cpu"
+    fi ;;
+  Darwin)
+    say "macOS: using PyTorch with the Apple GPU (MPS)" ;;
+esac
+
+say "Installing dubber (a few minutes)"
+if [ -n "$TORCH_INDEX" ]; then
+  uv pip install --python "$PY" --quiet torch torchaudio --index-url "$TORCH_INDEX"
+  # keep exactly that build while the rest installs
+  "$PY" -c "import importlib.metadata as m; print('\n'.join(f'{p}=={m.version(p)}' for p in ('torch', 'torchaudio')))" \
+    > "$HOME_DIR/torch-pin.txt"
+  uv pip install --python "$PY" --quiet -c "$HOME_DIR/torch-pin.txt" --extra-index-url "$TORCH_INDEX" \
+    --index-strategy unsafe-best-match "$SRC"
+else
+  uv pip install --python "$PY" --quiet "$SRC"
+fi
+
+ln -sf "$HOME_DIR/venv/bin/dubber" "$BIN_DIR/dubber"
+
+say "Done."
+case ":$PATH:" in
+  *":$BIN_DIR:"*) ;;
+  *) echo "Add $BIN_DIR to your PATH, e.g.:  echo 'export PATH=\"\$HOME/.local/bin:\$PATH\"' >> ~/.profile" ;;
+esac
+cat <<EOF
+
+Translation uses Claude: set an API key, or have Claude Code (`claude`) installed and signed in. API key (https://console.anthropic.com/settings/keys):
+  export ANTHROPIC_API_KEY=sk-ant-...
+
+Then:
+  dubber my-video.mkv --lang es
+  dubber my-video.mkv --lang hy --style "simple words for small kids" --start 30 --end 60
+
+Models (~6 GB) download on first run into $HOME_DIR/models.
+EOF
