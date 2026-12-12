@@ -150,7 +150,7 @@ anywhere. Uploads and results stay in `~/.masis-dub/web/` until you delete them.
 
 masis-dub's own code is MIT-licensed. It downloads and runs these models, each under its own terms:
 
-- [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) (Apache-2.0): voice cloning and speech
+- [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) (code Apache-2.0; the model weights are **CC BY-NC**, so non-commercial use only): voice cloning and speech
 - [Whisper large-v3 / turbo](https://huggingface.co/Systran) via faster-whisper (MIT): transcription
 - [ECAPA speaker embeddings](https://huggingface.co/speechbrain/spkrec-ecapa-voxceleb) (Apache-2.0)
 - Mel-Band RoFormer separation models via [python-audio-separator](https://github.com/nomadkaraoke/python-audio-separator)
