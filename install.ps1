@@ -13,6 +13,9 @@ $Repo = Setting "REPO" "masis-ai/masis-dub"
 $Ref = Setting "REF" "main"
 $HomeDir = Setting "HOME" (Join-Path $env:USERPROFILE ".masis-dub")
 $BinDir = Join-Path $env:USERPROFILE ".local\bin"
+# voice model: omnivoice (default, 600+ languages, non-commercial weights) or qwen3 (10 languages, Apache-2.0)
+$Voice = Setting "VOICE_MODEL" "omnivoice"
+if ($Voice -eq "omnivoice") { $Other = "qwen-tts" } elseif ($Voice -eq "qwen3") { $Other = "omnivoice" } else { Write-Host "MASIS_DUB_VOICE_MODEL must be omnivoice or qwen3" -ForegroundColor Red; exit 1 }
 # installed before the rename (as "dubber" in .dubber): move it over, keeping the downloaded models
 $OldHome = Join-Path $env:USERPROFILE ".dubber"
 if (-not (Test-Path $HomeDir) -and (Test-Path (Join-Path $OldHome "models"))) {
@@ -68,13 +71,15 @@ if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
     $TorchIndex = "https://download.pytorch.org/whl/cpu"
 }
 
-Say "Installing masis-dub (a few minutes)"
+Say "Installing masis-dub with the $Voice voice model (a few minutes)"
 uv pip install --python $Py --quiet torch torchaudio --index-url $TorchIndex
 Check "Installing PyTorch"
 # keep exactly that build while the rest installs
 $Pin = Join-Path $HomeDir "torch-pin.txt"
 & $Py -c "import importlib.metadata as m; print('\n'.join(f'{p}=={m.version(p)}' for p in ('torch', 'torchaudio')))" | Set-Content -Encoding ASCII $Pin
-uv pip install --python $Py --quiet -c $Pin --extra-index-url $TorchIndex --index-strategy unsafe-best-match $Src
+# the two voice models need different transformers versions: only one is installed at a time
+uv pip uninstall --python $Py --quiet $Other 2>$null
+uv pip install --python $Py --quiet -c $Pin --extra-index-url $TorchIndex --index-strategy unsafe-best-match "${Src}[$Voice]"
 Check "Installing masis-dub"
 
 foreach ($cmd in "masis-dub", "masis-dub-web") {

@@ -54,6 +54,8 @@ def parse():
                         "else the claude CLI (claude -p), else a local model server (Ollama, LM Studio, ...)")
     p.add_argument("--local-model", help="local model name, e.g. qwen2.5:7b (default: the server's first model)")
     p.add_argument("--local-url", help="OpenAI-compatible address of the local server (default http://localhost:11434/v1, Ollama)")
+    p.add_argument("--voice-model", help="voice model that speaks the new lines: omnivoice (default, 600+ languages, "
+                   "non-commercial weights), qwen3 (10 languages, Apache-2.0), or your own package.module:Class")
     p.add_argument("--translate-only", action="store_true", help="stop after the translation so you can edit it")
     p.add_argument("--redo", choices=["separate", "words", "lines", "translation"],
                    help="redo from this step even if it is saved")
@@ -91,6 +93,10 @@ def main():
             tr_mod.LOCAL_MODEL = a.local_model
         if a.translator == "auto":
             a.translator = "local"
+    from . import voices
+    vm = voices.model_class(a.voice_model)
+    if not vm.supports(a.lang):
+        sys.exit(f"the {vm.name} voice model can't speak {a.lang!r}; try --voice-model omnivoice")
     src = os.path.abspath(a.video)
     if not os.path.exists(src):
         sys.exit(f"no such file: {src}")
@@ -198,7 +204,7 @@ def main():
 
     # 6: voices, mix, video
     from .synth import dub_lines
-    track, rows = dub_lines(lines, voc, vsr, len(bg), bsr, a.lang, work)
+    track, rows = dub_lines(lines, voc, vsr, len(bg), bsr, a.lang, work, a.voice_model)
     with open(W(f"log.{a.lang}.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(rows) + "\n")
     mix = bg + track[:, None]

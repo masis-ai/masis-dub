@@ -28,8 +28,8 @@ What it does:
 3. **Finds the speakers**: from a script if you give one (`--script`, a fandom wiki script page or a
    `Name: line` text file), otherwise by voice-fingerprint clustering (ECAPA).
 4. **Translates** every line with Claude, OpenAI or a local model (Ollama, LM Studio), sized to fit the time the original line takes.
-5. **Re-voices** every line with [OmniVoice](https://github.com/k2-fsa/OmniVoice) zero-shot cloning. Each line is
-   cloned from the line's own original audio. If that clip is too short, or has two people in it, the closest clean
+5. **Re-voices** every line with zero-shot voice cloning (the voice model is swappable, see
+   [Voice models](#voice-models)). Each line is cloned from the line's own original audio. If that clip is too short, or has two people in it, the closest clean
    line from the same speaker is used instead. The new line is generated at the original line's length, then
    stretched to fit exactly, with the pitch kept the same, and matched to the original's loudness.
 6. **Mixes** the new voices over the clean background and writes a video. The dub is the first audio track and the
@@ -60,10 +60,11 @@ powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/mas
 With pip, if you'd rather manage Python yourself (Python 3.10 to 3.12, any OS):
 
 ```sh
-pip install git+https://github.com/masis-ai/masis-dub
+pip install "masis-dub[omnivoice] @ git+https://github.com/masis-ai/masis-dub"
 ```
 
-That gives you the `masis-dub` and `masis-dub-web` commands. ffmpeg is used from your system if it's installed, otherwise
+That gives you the `masis-dub` and `masis-dub-web` commands, with the default voice model (`[qwen3]` instead
+installs the other one, see [Voice models](#voice-models)). ffmpeg is used from your system if it's installed, otherwise
 a static build is downloaded on the first run. On Linux with an NVIDIA GPU, install the CUDA build of PyTorch first
 (`pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu128`) so pip doesn't pick another one.
 
@@ -134,6 +135,24 @@ opens a small page on this computer (http://127.0.0.1:8790): choose a video, pic
 and download the dubbed video when it's done. It runs the same `masis-dub` command on your machine; nothing is uploaded
 anywhere. Uploads and results stay in `~/.masis-dub/web/` until you delete them.
 
+## Voice models
+
+The voice model is the part that speaks each translated line in the original speaker's voice. Pick one when you
+install: the installers take `MASIS_DUB_VOICE_MODEL=qwen3`, pip takes `masis-dub[omnivoice]` or `masis-dub[qwen3]`.
+Only one is installed at a time, because they need different versions of the same library.
+
+| `--voice-model` | Languages | Model licence |
+|---|---|---|
+| `omnivoice` (default) | 600+ | CC BY-NC: **non-commercial use only** |
+| `qwen3` | 10: en, zh, ja, ko, de, fr, ru, pt, es, it | Apache-2.0: commercial use allowed |
+
+```
+curl -LsSf https://raw.githubusercontent.com/masis-ai/masis-dub/main/install.sh | MASIS_DUB_VOICE_MODEL=qwen3 sh
+```
+
+Your own model works too: `--voice-model mypackage.module:MyVoice`, a class with `clone(ref_wav, ref_text)` and
+`generate(text, voice, lang, duration=None)`. See [masis_dub/voices](masis_dub/voices/__init__.py).
+
 ## Limits
 
 - Without a script, two speakers with very similar voices can end up as one speaker. Use `--speakers N`,
@@ -146,7 +165,9 @@ anywhere. Uploads and results stay in `~/.masis-dub/web/` until you delete them.
 
 masis-dub's own code is MIT-licensed. It downloads and runs these models, each under its own terms:
 
-- [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) (code Apache-2.0; the model weights are **CC BY-NC**, so non-commercial use only): voice cloning and speech
+- Voice model, one of:
+  - [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) (code Apache-2.0; weights **CC BY-NC**, non-commercial only)
+  - [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) (Apache-2.0)
 - [Whisper large-v3 / turbo](https://huggingface.co/Systran) via faster-whisper (MIT): transcription
 - [ECAPA speaker embeddings](https://huggingface.co/speechbrain/spkrec-ecapa-voxceleb) (Apache-2.0)
 - Mel-Band RoFormer separation models via [python-audio-separator](https://github.com/nomadkaraoke/python-audio-separator)

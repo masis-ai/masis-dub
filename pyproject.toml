@@ -15,7 +15,6 @@ dependencies = [
   "rotary-embedding-torch>=0.6.1,<0.7",  # newer releases silently break the RoFormer separation models
   "faster-whisper>=1.1",
   "speechbrain>=1.0",
-  "omnivoice>=0.2.1",
   "anthropic>=0.70",
   "openai>=1.40",
   "static-ffmpeg",
@@ -33,4 +32,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project.optional-dependencies]
+# voice models: install one (they need different transformers versions, so not both in one environment)
+omnivoice = ["omnivoice>=0.2.1"]
+qwen3 = ["qwen-tts>=0.1.1", "accelerate", "einops", "librosa", "onnxruntime", "sox"]
 turns = ["onnxruntime>=1.20", "librosa>=0.10", "opencv-python-headless>=4.10"]

@@ -1,4 +1,5 @@
-"""Say every translated line in the original speaker's voice (OmniVoice zero-shot cloning), timed to the original."""
+"""Say every translated line in the original speaker's voice (zero-shot cloning with the chosen voice model), timed to the
+original."""
 import json, os, tempfile
 
 import numpy as np
@@ -8,23 +9,13 @@ from .util import ffmpeg, has_filter, log, resample, rms
 
 MAX_SQUEEZE = 1.8  # never talk faster than this; a longer line runs on into the quiet after it instead
 MIN_SPEED = 0.9   # never drawl slower than this to fill time
-# Whisper codes OmniVoice spells differently (None = OmniVoice doesn't know the language: read with no language)
-OMNI_LANG = {"ar": "arb", "jw": "jv", "ne": "npi", "mg": "plt", "tl": "fil", "fo": None, "la": None, "su": None, "und": None}
 
 
 class Voice:
-    def __init__(self, voc, sr, work):
-        import torch
-        from omnivoice import OmniVoice
-        if torch.cuda.is_available():
-            dev, dt = "cuda:0", torch.float16
-        elif getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
-            dev, dt = "mps", torch.float32
-        else:
-            dev, dt = "cpu", torch.float32
-        log(f"loading OmniVoice on {dev}")
-        self.m = OmniVoice.from_pretrained("k2-fsa/OmniVoice", device_map=dev, dtype=dt)
-        self.sr = self.m.sampling_rate
+    def __init__(self, voc, sr, work, model=None):
+        from . import voices
+        self.m = model if isinstance(model, voices.VoiceModel) or hasattr(model, "generate") else voices.load(model)
+        self.sr = self.m.sr
         self.rubberband = has_filter("rubberband")
         self.bind(voc, sr, work)
 
@@ -39,15 +30,14 @@ class Voice:
             x = self.voc[max(0, int((line["a"] - 0.05) * self.vsr)):int((line["b"] + 0.08) * self.vsr)]
             p = os.path.join(self.work, f"ref-{key:05d}.wav")
             sf.write(p, resample(x, self.vsr, 24000), 24000)
-            self.prompts[key] = self.m.create_voice_clone_prompt(ref_audio=p, ref_text=line.get("reference_text",line["text"]))
+            self.prompts[key] = self.m.clone(p, line.get("reference_text", line["text"]))
         return self.prompts[key]
 
     def say(self, text, ref_line, lang, duration=None, seed=1):
         import torch
         torch.manual_seed(seed)
-        y = self.m.generate(text=text, voice_clone_prompt=self.prompt(ref_line), language=OMNI_LANG.get(lang, lang),
-                            duration=duration)[0]
-        y = np.asarray(y, np.float32).reshape(-1)
+        y = self.m.generate(text, self.prompt(ref_line), lang, duration=duration if self.m.timed else None)
+        self.sr = self.m.sr
         on = np.where(np.abs(y) > 0.01 * max(1e-6, np.abs(y).max()))[0]
         if len(on):
             y = y[max(0, on[0] - int(0.03 * self.sr)):on[-1] + int(0.06 * self.sr)]
@@ -78,7 +68,7 @@ def voice_line(v, l, lines, voc, vsr, lang, out_sr, seed=1):
     nxt = next((m["a"] for m in lines[l["id"] + 1:] if m["a"] > l["a"]), l["b"] + 2)
     if nat / target > MAX_SQUEEZE:  # too much to say in the time: let it run into the pause after it
         target = max(target, min(nat / MAX_SQUEEZE, nxt - 0.05 - l["a"]))
-    if abs(nat / target - 1) > 0.05:  # ask the model for the right length, within a natural pace
+    if v.m.timed and abs(nat / target - 1) > 0.05:  # ask the model for the right length, within a natural pace
         want = float(np.clip(target, nat / 1.5, nat / 0.75))
         y = v.say(l["say"], ref, lang, duration=want, seed=seed)
     speed = (len(y) / v.sr) / target
@@ -127,10 +117,10 @@ def place(track, y, p):
         track[p:q] += y[:q - p]
 
 
-def dub_lines(lines, voc, vsr, total_len, out_sr, lang, work):
+def dub_lines(lines, voc, vsr, total_len, out_sr, lang, work, voice_model=None):
     """-> mono dub track (total_len samples at out_sr) and a log row per line.
     Each line's audio is also kept in work/clips (take 1), listed in work/clips.json, so single lines can be redone."""
-    v = Voice(voc, vsr, work)
+    v = Voice(voc, vsr, work, voice_model)
     os.makedirs(os.path.join(work, "clips"), exist_ok=True)
     track = np.zeros(total_len, np.float32)
     rows, clips = [], {}

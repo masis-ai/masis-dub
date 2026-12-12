@@ -8,6 +8,9 @@ REPO="${MASIS_DUB_REPO:-${DUBBER_REPO:-masis-ai/masis-dub}}"
 REF="${MASIS_DUB_REF:-${DUBBER_REF:-main}}"
 HOME_DIR="${MASIS_DUB_HOME:-${DUBBER_HOME:-$HOME/.masis-dub}}"
 BIN_DIR="$HOME/.local/bin"
+# voice model: omnivoice (default, 600+ languages, non-commercial weights) or qwen3 (10 languages, Apache-2.0)
+VOICE="${MASIS_DUB_VOICE_MODEL:-${DUBBER_VOICE_MODEL:-omnivoice}}"
+case "$VOICE" in omnivoice) OTHER=qwen-tts ;; qwen3) OTHER=omnivoice ;; *) echo "MASIS_DUB_VOICE_MODEL must be omnivoice or qwen3"; exit 1 ;; esac
 
 say() { printf '\033[1m%s\033[0m\n' "$*"; }
 
@@ -61,16 +64,18 @@ case "$(uname -s)" in
     say "macOS: using PyTorch with the Apple GPU (MPS)" ;;
 esac
 
-say "Installing masis-dub (a few minutes)"
+say "Installing masis-dub with the $VOICE voice model (a few minutes)"
+# the two voice models need different transformers versions: only one is installed at a time
+uv pip uninstall --python "$PY" --quiet "$OTHER" 2>/dev/null || true
 if [ -n "$TORCH_INDEX" ]; then
   uv pip install --python "$PY" --quiet torch torchaudio --index-url "$TORCH_INDEX"
   # keep exactly that build while the rest installs
   "$PY" -c "import importlib.metadata as m; print('\n'.join(f'{p}=={m.version(p)}' for p in ('torch', 'torchaudio')))" \
     > "$HOME_DIR/torch-pin.txt"
   uv pip install --python "$PY" --quiet -c "$HOME_DIR/torch-pin.txt" --extra-index-url "$TORCH_INDEX" \
-    --index-strategy unsafe-best-match "$SRC"
+    --index-strategy unsafe-best-match "$SRC[$VOICE]"
 else
-  uv pip install --python "$PY" --quiet "$SRC"
+  uv pip install --python "$PY" --quiet "$SRC[$VOICE]"
 fi
 
 ln -sf "$HOME_DIR/venv/bin/masis-dub" "$BIN_DIR/masis-dub"
