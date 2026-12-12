@@ -39,6 +39,9 @@ pre{background:#f5f5f5;padding:10px;border-radius:6px;max-height:180px;overflow:
 <form id="f">
   <label>Video<input type="file" id="file" accept="video/*,.mkv" required></label>
   <label>Dub into<select id="lang">%LANGS%</select></label>
+  <label>Translate with<select id="tr"><option value="auto">Automatic (whatever is set up)</option>
+    <option value="api">Claude (API key)</option><option value="claude-code">Claude Code (claude)</option>
+    <option value="openai">OpenAI (API key)</option><option value="local">Local model (Ollama, LM Studio, ...)</option></select></label>
   <label>Wording style (optional)<input id="style" placeholder="e.g. simple words for small kids"></label>
   <button id="go">Dub video</button>
   <div class="bar" id="up" hidden><i></i></div>
@@ -49,7 +52,7 @@ const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&
 $('#f').onsubmit=e=>{
   e.preventDefault();
   const f=$('#file').files[0]; if(!f)return;
-  const q=new URLSearchParams({name:f.name,lang:$('#lang').value,style:$('#style').value});
+  const q=new URLSearchParams({name:f.name,lang:$('#lang').value,style:$('#style').value,tr:$('#tr').value});
   const x=new XMLHttpRequest(); x.open('POST','/jobs?'+q);
   $('#go').disabled=true; $('#up').hidden=false;
   x.upload.onprogress=e=>{if(e.lengthComputable)$('#up i').style.width=(e.loaded/e.total*100)+'%'};
@@ -82,6 +85,8 @@ def runner():
         cmd = [sys.executable, "-u", "-m", "dubber.cli", src, "--lang", j["lang"], "--out", out]
         if j.get("style"):
             cmd += ["--style", j["style"]]
+        if j.get("tr") and j["tr"] != "auto":
+            cmd += ["--translator", j["tr"]]
         j["state"] = "dubbing"
         p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                              env=dict(os.environ, PYTHONUNBUFFERED="1"))
@@ -152,7 +157,8 @@ class Handler(BaseHTTPRequestHandler):
                     break
                 f.write(b)
                 left -= len(b)
-        jobs[jid] = {"name": name, "lang": lang, "style": (q.get("style") or "")[:300], "state": "waiting", "log": []}
+        jobs[jid] = {"name": name, "lang": lang, "style": (q.get("style") or "")[:300],
+                     "tr": q.get("tr") if q.get("tr") in ("auto", "api", "claude-code", "openai", "local") else "auto", "state": "waiting", "log": []}
         with lock:
             queue.append(jid)
         self.send(201, {"id": jid})

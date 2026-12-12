@@ -1,11 +1,15 @@
-"""Translate every line with Claude, sized to fit the time the original line takes."""
-import json, os, shutil, subprocess
+"""Translate every line with Claude, OpenAI or a local model, sized to fit the time the original line takes."""
+import json, os, shutil, subprocess, urllib.request
 
 from .util import log
 
 MODEL = os.environ.get("DUBBER_CLAUDE_MODEL", "claude-opus-5-5")
 OPENAI_MODEL = os.environ.get("DUBBER_OPENAI_MODEL", "gpt-5")
-BATCH = 120  # lines per request; earlier lines go along as context
+# any OpenAI-compatible server on your machine: Ollama (default), LM Studio (:1234/v1), llama.cpp server (:8080/v1), vLLM
+LOCAL_URL = os.environ.get("DUBBER_LOCAL_URL", "http://localhost:11434/v1").rstrip("/")
+LOCAL_MODEL = os.environ.get("DUBBER_LOCAL_MODEL", "")
+BATCH = 120        # lines per request; earlier lines go along as context
+LOCAL_BATCH = 25   # small models keep up better with fewer lines at once
 
 SYSTEM = """You translate dialogue for a dub. The new lines will be spoken by voice actors over the original \
 picture, so each translated line must fit in about the same time as the original line.
@@ -27,8 +31,28 @@ def has_api_credentials():
     return os.path.isdir(cfg) and bool(os.listdir(cfg))
 
 
+def local_models():
+    """Models the local server offers, or None when nothing answers at LOCAL_URL."""
+    try:
+        with urllib.request.urlopen(LOCAL_URL + "/models", timeout=3) as r:
+            return [m["id"] for m in json.load(r).get("data", [])]
+    except Exception:
+        return None
+
+
+def local_model():
+    if LOCAL_MODEL:
+        return LOCAL_MODEL
+    ms = local_models()
+    if not ms:
+        raise SystemExit(f"No local model server at {LOCAL_URL}. Start Ollama (ollama pull qwen2.5:7b) or LM Studio, "
+                         "or set DUBBER_LOCAL_URL to your server's OpenAI-compatible address (ending in /v1).")
+    chat = [m for m in ms if "embed" not in m.lower()]
+    return (chat or ms)[0]
+
+
 def pick_backend(choice="auto"):
-    """auto: Claude API key, then OpenAI API key, then the Claude Code CLI."""
+    """auto: Claude API key, then OpenAI API key, then the Claude Code CLI, then a local model server."""
     if choice != "auto":
         return choice
     if has_api_credentials():
@@ -37,8 +61,11 @@ def pick_backend(choice="auto"):
         return "openai"
     if shutil.which("claude"):
         return "claude-code"
-    raise SystemExit("Translation needs an API key: set ANTHROPIC_API_KEY (https://console.anthropic.com/settings/keys) "
-                     "or OPENAI_API_KEY (https://platform.openai.com/api-keys), or install Claude Code (`claude`).")
+    if os.environ.get("DUBBER_LOCAL_URL") or os.environ.get("DUBBER_LOCAL_MODEL") or local_models():
+        return "local"
+    raise SystemExit("Translation needs one of: ANTHROPIC_API_KEY (https://console.anthropic.com/settings/keys), "
+                     "OPENAI_API_KEY (https://platform.openai.com/api-keys), Claude Code (`claude`), "
+                     f"or a local model server such as Ollama at {LOCAL_URL}.")
 
 
 def ask_api(client, sys_prompt, msg, schema, effort):
@@ -71,6 +98,26 @@ def ask_claude_code(sys_prompt, msg):
     return json.loads(text[i:j + 1])
 
 
+def ask_local(sys_prompt, msg, schema, model):
+    """A local model through its OpenAI-compatible API. Asks for the JSON schema; servers that can't do schemas get
+    plain JSON mode, then the answer is read leniently."""
+    from openai import OpenAI
+    client = OpenAI(base_url=LOCAL_URL, api_key=os.environ.get("DUBBER_LOCAL_KEY", "local"))
+    msgs = [{"role": "system", "content": sys_prompt},
+            {"role": "user", "content": msg + '\n\nAnswer with only JSON: {"lines": [{"id": <id>, "text": "<translation>"}, ...]}'}]
+    try:
+        r = client.chat.completions.create(model=model, messages=msgs, temperature=0.3, response_format={
+            "type": "json_schema", "json_schema": {"name": "translation", "strict": True, "schema": schema}})
+    except Exception:
+        r = client.chat.completions.create(model=model, messages=msgs, temperature=0.3,
+                                           response_format={"type": "json_object"})
+    text = r.choices[0].message.content or ""
+    i, j = text.find("{"), text.rfind("}")
+    if i < 0 or j < i:
+        raise SystemExit(f"{model} returned no JSON: {text[:300]}")
+    return json.loads(text[i:j + 1])
+
+
 def ask_openai(sys_prompt, msg, schema):
     from openai import OpenAI
     r = OpenAI().chat.completions.create(
@@ -100,9 +147,11 @@ def translate(lines, lang, lang_name=None, style=None, title=None, effort="mediu
               "properties": {"lines": {"type": "array", "items": {
                   "type": "object", "additionalProperties": False, "required": ["id", "text"],
                   "properties": {"id": {"type": "integer"}, "text": {"type": "string"}}}}}}
+    model = local_model() if backend == "local" else None
+    batch = LOCAL_BATCH if backend == "local" else BATCH
     out = {}
-    for b0 in range(0, len(lines), BATCH):
-        chunk = lines[b0:b0 + BATCH]
+    for b0 in range(0, len(lines), batch):
+        chunk = lines[b0:b0 + batch]
         before = context if context is not None else lines[max(0, b0 - 20):b0]
         def row(l):
             return {"id": l["id"], "speaker": l["speaker"], "seconds": round(l["b"] - l["a"], 1), "text": l["text"]}
@@ -115,15 +164,20 @@ def translate(lines, lang, lang_name=None, style=None, title=None, effort="mediu
         msg += f"Translate these {len(chunk)} lines into {lang_name}:\n"
         msg += "\n".join(json.dumps(row(l), ensure_ascii=False) for l in chunk)
         log(f"translating lines {b0 + 1}-{b0 + len(chunk)} of {len(lines)} "
-            + {"api": f"with {MODEL}", "openai": f"with {OPENAI_MODEL}"}.get(backend, "with claude -p"))
+            + {"api": f"with {MODEL}", "openai": f"with {OPENAI_MODEL}", "local": f"with {model} (local)"}.get(backend, "with claude -p"))
         if backend == "api":
             data = ask_api(client, sys_prompt, msg, schema, effort)
         elif backend == "openai":
             data = ask_openai(sys_prompt, msg, schema)
+        elif backend == "local":
+            data = ask_local(sys_prompt, msg, schema, model)
         else:
             data = ask_claude_code(sys_prompt, msg)
-        for r in data["lines"]:
-            out[int(r["id"])] = r["text"].strip()
+        for r in data.get("lines", []):
+            try:
+                out[int(r["id"])] = str(r["text"]).strip()
+            except (KeyError, TypeError, ValueError):
+                pass
     missing = [l["id"] for l in lines if not out.get(l["id"])]
     if missing:
         log(f"warning: no translation for lines {missing[:10]}{'…' if len(missing) > 10 else ''}; they stay original")

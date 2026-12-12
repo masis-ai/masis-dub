@@ -43,9 +43,11 @@ def parse():
     p.add_argument("--whisper-model", help="default large-v3 on NVIDIA, large-v3-turbo elsewhere")
     p.add_argument("--effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"],
                    help="Claude effort for the translation")
-    p.add_argument("--translator", default="auto", choices=["auto", "api", "openai", "claude-code"],
+    p.add_argument("--translator", default="auto", choices=["auto", "api", "openai", "claude-code", "local"],
                    help="auto: Claude API if ANTHROPIC_API_KEY is set, else OpenAI if OPENAI_API_KEY is set, "
-                        "else the claude CLI (claude -p)")
+                        "else the claude CLI (claude -p), else a local model server (Ollama, LM Studio, ...)")
+    p.add_argument("--local-model", help="local model name, e.g. qwen2.5:7b (default: the server's first model)")
+    p.add_argument("--local-url", help="OpenAI-compatible address of the local server (default http://localhost:11434/v1, Ollama)")
     p.add_argument("--translate-only", action="store_true", help="stop after the translation so you can edit it")
     p.add_argument("--redo", choices=["separate", "words", "lines", "translation"],
                    help="redo from this step even if it is saved")
@@ -75,6 +77,14 @@ def mux(src, info, st, dub, out, ranged, t0, t1, lang):
 
 def main():
     a = parse()
+    if a.local_url or a.local_model:
+        from . import translate as tr_mod
+        if a.local_url:
+            tr_mod.LOCAL_URL = a.local_url.rstrip("/")
+        if a.local_model:
+            tr_mod.LOCAL_MODEL = a.local_model
+        if a.translator == "auto":
+            a.translator = "local"
     src = os.path.abspath(a.video)
     if not os.path.exists(src):
         sys.exit(f"no such file: {src}")

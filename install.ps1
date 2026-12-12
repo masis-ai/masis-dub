@@ -74,8 +74,11 @@ if (-not ($userPath -split ";" | Where-Object { $_ -eq $BinDir })) {
 
 Write-Host @"
 
-Done. Translation uses Claude: set an API key, or have Claude Code (`claude`) installed and signed in. API key (https://console.anthropic.com/settings/keys):
-  setx ANTHROPIC_API_KEY sk-ant-...
+Done. Translation needs one of these:
+  setx ANTHROPIC_API_KEY sk-ant-...   (https://console.anthropic.com/settings/keys)
+  setx OPENAI_API_KEY sk-...          (https://platform.openai.com/api-keys)
+  or Claude Code (claude) installed and signed in
+  or a local model server such as Ollama (ollama pull qwen2.5:7b): no key needed
 
 Then, in a new terminal:
   dubber my-video.mkv --lang es

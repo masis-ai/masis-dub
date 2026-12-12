@@ -48,8 +48,15 @@ Translation needs one of these (checked in this order):
 - a Claude API key: `export ANTHROPIC_API_KEY=sk-ant-...` (https://console.anthropic.com/settings/keys)
 - an OpenAI API key: `export OPENAI_API_KEY=sk-...` (https://platform.openai.com/api-keys)
 - the [Claude Code](https://claude.com/claude-code) CLI (`claude -p`), installed and signed in
+- a local model, no key and nothing leaves your machine: any OpenAI-compatible server such as
+  [Ollama](https://ollama.com) (`ollama pull qwen2.5:7b`), LM Studio, llama.cpp's server or vLLM. Ollama is found by
+  itself; for others pass `--local-url http://localhost:1234/v1` (or set `DUBBER_LOCAL_URL`). `--local-model` picks the
+  model (default: the server's first one). Small models translate less naturally than Claude or GPT; a 7B model or
+  larger is a good start.
 
-`--translator api|openai|claude-code` picks one. `DUBBER_CLAUDE_MODEL` / `DUBBER_OPENAI_MODEL` change the model.
+`--translator api|openai|claude-code|local` picks one. `DUBBER_CLAUDE_MODEL` / `DUBBER_OPENAI_MODEL` change the model.
+
+Transcription always runs locally (faster-whisper), whatever you pick for translation.
 
 **Hardware:**
 - An NVIDIA GPU with 8 GB or more is best: a 20-minute episode takes about 15–25 minutes.

@@ -80,6 +80,7 @@ Translation needs one of:
   export ANTHROPIC_API_KEY=sk-ant-...   (https://console.anthropic.com/settings/keys)
   export OPENAI_API_KEY=sk-...          (https://platform.openai.com/api-keys)
   or Claude Code (claude) installed and signed in
+  or a local model server such as Ollama (ollama pull qwen2.5:7b): no key needed
 
 Then:
   dubber my-video.mkv --lang es
