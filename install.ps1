@@ -10,6 +10,7 @@ $BinDir = Join-Path $env:USERPROFILE ".local\bin"
 New-Item -ItemType Directory -Force -Path $HomeDir, $BinDir | Out-Null
 
 function Say($m) { Write-Host $m -ForegroundColor Cyan }
+function Check($what) { if ($LASTEXITCODE -ne 0) { Write-Host "$what failed (exit $LASTEXITCODE)" -ForegroundColor Red; exit 1 } }
 
 if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
     $uvExe = Join-Path $BinDir "uv.exe"
@@ -17,6 +18,7 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
         Say "Installing uv"
         $env:UV_NO_MODIFY_PATH = "1"
         powershell -ExecutionPolicy Bypass -c "irm https://astral.sh/uv/install.ps1 | iex"
+        Check "Installing uv"
     }
     $env:Path = "$BinDir;$env:Path"
 }
@@ -39,6 +41,7 @@ if ($env:DUBBER_SRC) {
 Say "Creating the Python environment"
 $Venv = Join-Path $HomeDir "venv"
 uv venv --quiet --allow-existing --python 3.11 $Venv
+Check "Creating the Python environment"
 $Py = Join-Path $Venv "Scripts\python.exe"
 
 # PyTorch comes from its own index, resolved together with everything else so nothing can swap it afterwards
@@ -52,10 +55,12 @@ if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
 
 Say "Installing dubber (a few minutes)"
 uv pip install --python $Py --quiet torch torchaudio --index-url $TorchIndex
+Check "Installing PyTorch"
 # keep exactly that build while the rest installs
 $Pin = Join-Path $HomeDir "torch-pin.txt"
 & $Py -c "import importlib.metadata as m; print('\n'.join(f'{p}=={m.version(p)}' for p in ('torch', 'torchaudio')))" | Set-Content -Encoding ASCII $Pin
 uv pip install --python $Py --quiet -c $Pin --extra-index-url $TorchIndex --index-strategy unsafe-best-match $Src
+Check "Installing dubber"
 
 $shim = Join-Path $BinDir "dubber.cmd"
 Set-Content -Path $shim -Value "@`"$Venv\Scripts\dubber.exe`" %*" -Encoding ASCII

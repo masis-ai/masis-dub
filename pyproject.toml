@@ -12,10 +12,12 @@ dependencies = [
   "soundfile",
   "scikit-learn",
   "audio-separator[cpu]>=0.30",
+  "rotary-embedding-torch>=0.6.1,<0.7",  # newer releases silently break the RoFormer separation models
   "faster-whisper>=1.1",
   "speechbrain>=1.0",
   "omnivoice>=0.2.1",
   "anthropic>=0.70",
+  "openai>=1.40",
   "static-ffmpeg",
 ]
 

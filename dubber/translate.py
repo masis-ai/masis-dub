@@ -4,6 +4,7 @@ import json, os, shutil, subprocess
 from .util import log
 
 MODEL = os.environ.get("DUBBER_CLAUDE_MODEL", "claude-opus-5-5")
+OPENAI_MODEL = os.environ.get("DUBBER_OPENAI_MODEL", "gpt-5")
 BATCH = 120  # lines per request; earlier lines go along as context
 
 SYSTEM = """You translate dialogue for a dub. The new lines will be spoken by voice actors over the original \
@@ -27,14 +28,17 @@ def has_api_credentials():
 
 
 def pick_backend(choice="auto"):
+    """auto: Claude API key, then OpenAI API key, then the Claude Code CLI."""
     if choice != "auto":
         return choice
     if has_api_credentials():
         return "api"
+    if os.environ.get("OPENAI_API_KEY"):
+        return "openai"
     if shutil.which("claude"):
         return "claude-code"
-    raise SystemExit("Translation needs Claude: set ANTHROPIC_API_KEY (https://console.anthropic.com/settings/keys), "
-                     "or install Claude Code (`claude`) and sign in.")
+    raise SystemExit("Translation needs an API key: set ANTHROPIC_API_KEY (https://console.anthropic.com/settings/keys) "
+                     "or OPENAI_API_KEY (https://platform.openai.com/api-keys), or install Claude Code (`claude`).")
 
 
 def ask_api(client, sys_prompt, msg, schema, effort):
@@ -56,7 +60,7 @@ def ask_claude_code(sys_prompt, msg):
     """Fallback without an API key: the Claude Code CLI (`claude -p`), on the user's own Claude sign-in."""
     prompt = (sys_prompt + "\n\n" + msg + '\n\nAnswer with only JSON, no other text: '
               '{"lines": [{"id": <id>, "text": "<translation>"}, ...]}')
-    r = subprocess.run(["claude", "-p", "--output-format", "json", "--tools", ""], input=prompt,
+    r = subprocess.run([shutil.which("claude") or "claude", "-p", "--output-format", "json", "--tools", ""], input=prompt,
                        capture_output=True, text=True, encoding="utf-8")
     if r.returncode != 0:
         raise SystemExit(f"claude -p failed: {(r.stderr or r.stdout)[-500:]}")
@@ -65,6 +69,21 @@ def ask_claude_code(sys_prompt, msg):
     if i < 0 or j < i:
         raise SystemExit(f"claude -p returned no JSON: {text[:300]}")
     return json.loads(text[i:j + 1])
+
+
+def ask_openai(sys_prompt, msg, schema):
+    from openai import OpenAI
+    r = OpenAI().chat.completions.create(
+        model=OPENAI_MODEL,
+        messages=[{"role": "system", "content": sys_prompt}, {"role": "user", "content": msg}],
+        response_format={"type": "json_schema", "json_schema": {"name": "translation", "strict": True, "schema": schema}},
+    )
+    c = r.choices[0]
+    if c.finish_reason == "length":
+        raise SystemExit("translation was cut off (length)")
+    if getattr(c.message, "refusal", None):
+        raise SystemExit(f"the model declined to translate: {c.message.refusal}")
+    return json.loads(c.message.content)
 
 
 def translate(lines, lang, lang_name=None, style=None, title=None, effort="medium", backend="auto"):
@@ -95,8 +114,13 @@ def translate(lines, lang, lang_name=None, style=None, title=None, effort="mediu
         msg += f"Translate these {len(chunk)} lines into {lang_name}:\n"
         msg += "\n".join(json.dumps(row(l), ensure_ascii=False) for l in chunk)
         log(f"translating lines {b0 + 1}-{b0 + len(chunk)} of {len(lines)} "
-            + (f"with {MODEL}" if backend == "api" else "with claude -p"))
-        data = ask_api(client, sys_prompt, msg, schema, effort) if backend == "api" else ask_claude_code(sys_prompt, msg)
+            + {"api": f"with {MODEL}", "openai": f"with {OPENAI_MODEL}"}.get(backend, "with claude -p"))
+        if backend == "api":
+            data = ask_api(client, sys_prompt, msg, schema, effort)
+        elif backend == "openai":
+            data = ask_openai(sys_prompt, msg, schema)
+        else:
+            data = ask_claude_code(sys_prompt, msg)
         for r in data["lines"]:
             out[int(r["id"])] = r["text"].strip()
     missing = [l["id"] for l in lines if not out.get(l["id"])]

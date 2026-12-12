@@ -29,7 +29,12 @@ macOS / Linux:
 curl -LsSf https://raw.githubusercontent.com/ando818/dubber/main/install.sh | sh
 ```
 
-Windows (PowerShell):
+Windows: download **dubber-setup.exe** from the
+[latest release](https://github.com/ando818/dubber/releases/latest) and run it. It asks for a translation key,
+installs everything for your user (no admin), and puts a **Dubber** icon on the desktop: drag a video onto it, type the
+language, done. (Windows SmartScreen may warn because the installer isn't signed: More info > Run anyway.)
+
+Or, in PowerShell:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/ando818/dubber/main/install.ps1 | iex"
@@ -38,14 +43,13 @@ powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/and
 Everything goes into `~/.dubber`: a Python environment made with [uv](https://docs.astral.sh/uv/), and the models
 (about 6 GB), which download on the first run. To uninstall, delete `~/.dubber` and `~/.local/bin/dubber`.
 
-Translation uses Claude. Either set an API key from https://console.anthropic.com/settings/keys:
+Translation needs one of these (checked in this order):
 
-```sh
-export ANTHROPIC_API_KEY=sk-ant-...
-```
+- a Claude API key: `export ANTHROPIC_API_KEY=sk-ant-...` (https://console.anthropic.com/settings/keys)
+- an OpenAI API key: `export OPENAI_API_KEY=sk-...` (https://platform.openai.com/api-keys)
+- the [Claude Code](https://claude.com/claude-code) CLI (`claude -p`), installed and signed in
 
-or, with no key set, dubber uses the [Claude Code](https://claude.com/claude-code) CLI (`claude -p`) if it is
-installed and signed in. `--translator api|claude-code` picks one.
+`--translator api|openai|claude-code` picks one. `DUBBER_CLAUDE_MODEL` / `DUBBER_OPENAI_MODEL` change the model.
 
 **Hardware:**
 - An NVIDIA GPU with 8 GB or more is best: a 20-minute episode takes about 15–25 minutes.
@@ -102,6 +106,6 @@ dubber's own code is MIT-licensed. It downloads and runs these models, each unde
 - [Whisper large-v3 / turbo](https://huggingface.co/Systran) via faster-whisper (MIT): transcription
 - [ECAPA speaker embeddings](https://huggingface.co/speechbrain/spkrec-ecapa-voxceleb) (Apache-2.0)
 - Mel-Band RoFormer separation models via [python-audio-separator](https://github.com/nomadkaraoke/python-audio-separator)
-- Claude (Anthropic API): translation
+- Claude (Anthropic API) or OpenAI: translation
 
 Only dub videos you have the right to use. A cloned voice belongs to its owner.

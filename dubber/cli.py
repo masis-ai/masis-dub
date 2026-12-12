@@ -43,8 +43,9 @@ def parse():
     p.add_argument("--whisper-model", help="default large-v3 on NVIDIA, large-v3-turbo elsewhere")
     p.add_argument("--effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"],
                    help="Claude effort for the translation")
-    p.add_argument("--translator", default="auto", choices=["auto", "api", "claude-code"],
-                   help="auto: the Claude API when ANTHROPIC_API_KEY is set, otherwise the claude CLI (claude -p)")
+    p.add_argument("--translator", default="auto", choices=["auto", "api", "openai", "claude-code"],
+                   help="auto: Claude API if ANTHROPIC_API_KEY is set, else OpenAI if OPENAI_API_KEY is set, "
+                        "else the claude CLI (claude -p)")
     p.add_argument("--translate-only", action="store_true", help="stop after the translation so you can edit it")
     p.add_argument("--redo", choices=["separate", "words", "lines", "translation"],
                    help="redo from this step even if it is saved")
