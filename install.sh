@@ -1,15 +1,22 @@
 #!/usr/bin/env sh
-# dubber installer for macOS and Linux:
-#   curl -LsSf https://raw.githubusercontent.com/masis-ai/dubber/main/install.sh | sh
-# Installs into ~/.dubber (Python env + models) and puts `dubber` in ~/.local/bin.
+# masis-dub installer for macOS and Linux:
+#   curl -LsSf https://raw.githubusercontent.com/masis-ai/masis-dub/main/install.sh | sh
+# Installs into ~/.masis-dub (Python env + models) and puts `masis-dub` in ~/.local/bin.
 set -eu
 
-REPO="${DUBBER_REPO:-masis-ai/dubber}"
-REF="${DUBBER_REF:-main}"
-HOME_DIR="${DUBBER_HOME:-$HOME/.dubber}"
+REPO="${MASIS_DUB_REPO:-${DUBBER_REPO:-masis-ai/masis-dub}}"
+REF="${MASIS_DUB_REF:-${DUBBER_REF:-main}}"
+HOME_DIR="${MASIS_DUB_HOME:-${DUBBER_HOME:-$HOME/.masis-dub}}"
 BIN_DIR="$HOME/.local/bin"
 
 say() { printf '\033[1m%s\033[0m\n' "$*"; }
+
+# installed before the rename (as "dubber" in ~/.dubber): move it over, keeping the downloaded models
+if [ ! -e "$HOME_DIR" ] && [ -d "$HOME/.dubber/models" ] && [ -z "${MASIS_DUB_HOME:-}${DUBBER_HOME:-}" ]; then
+  say "Moving ~/.dubber to $HOME_DIR"
+  mv "$HOME/.dubber" "$HOME_DIR"
+  rm -rf "$HOME_DIR/venv"   # its scripts point at the old folder; it is made again below
+fi
 
 mkdir -p "$HOME_DIR" "$BIN_DIR"
 
@@ -24,9 +31,9 @@ if ! command -v uv >/dev/null 2>&1; then
   fi
 fi
 
-say "Downloading dubber ($REPO@$REF)"
-if [ -n "${DUBBER_SRC:-}" ]; then
-  SRC="$DUBBER_SRC"                     # install from a local checkout
+say "Downloading masis-dub ($REPO@$REF)"
+if [ -n "${MASIS_DUB_SRC:-${DUBBER_SRC:-}}" ]; then
+  SRC="${MASIS_DUB_SRC:-$DUBBER_SRC}"                     # install from a local checkout
 else
   SRC="$HOME_DIR/src"
   rm -rf "$SRC.new" && mkdir -p "$SRC.new"
@@ -54,7 +61,7 @@ case "$(uname -s)" in
     say "macOS: using PyTorch with the Apple GPU (MPS)" ;;
 esac
 
-say "Installing dubber (a few minutes)"
+say "Installing masis-dub (a few minutes)"
 if [ -n "$TORCH_INDEX" ]; then
   uv pip install --python "$PY" --quiet torch torchaudio --index-url "$TORCH_INDEX"
   # keep exactly that build while the rest installs
@@ -66,8 +73,12 @@ else
   uv pip install --python "$PY" --quiet "$SRC"
 fi
 
-ln -sf "$HOME_DIR/venv/bin/dubber" "$BIN_DIR/dubber"
-ln -sf "$HOME_DIR/venv/bin/dubber-web" "$BIN_DIR/dubber-web"
+ln -sf "$HOME_DIR/venv/bin/masis-dub" "$BIN_DIR/masis-dub"
+ln -sf "$HOME_DIR/venv/bin/masis-dub-web" "$BIN_DIR/masis-dub-web"
+# keep the old commands working for anyone who had them
+for old in dubber dubber-web; do
+  if [ -L "$BIN_DIR/$old" ]; then ln -sf "$HOME_DIR/venv/bin/$old" "$BIN_DIR/$old"; fi
+done
 
 say "Done."
 case ":$PATH:" in
@@ -83,8 +94,8 @@ Translation needs one of:
   or a local model server such as Ollama (ollama pull qwen2.5:7b): no key needed
 
 Then:
-  dubber my-video.mkv --lang es
-  dubber my-video.mkv --lang hy --style "simple words for small kids" --start 30 --end 60
+  masis-dub my-video.mkv --lang es
+  masis-dub my-video.mkv --lang hy --style "simple words for small kids" --start 30 --end 60
 
 Models (~6 GB) download on first run into $HOME_DIR/models.
 EOF

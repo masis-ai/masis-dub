@@ -1,4 +1,4 @@
-"""dubber VIDEO --lang hy   ->  VIDEO.hy.mkv/mp4 with the dubbed track first and the original second.
+"""masis-dub VIDEO --lang hy   ->  VIDEO.hy.mkv/mp4 with the dubbed track first and the original second.
 
 Steps (each saved in the work folder, so a rerun skips what's done):
   1 audio.wav          the source's audio track (the chosen range only)
@@ -24,7 +24,7 @@ LANG_NAMES = {"hy": "Eastern Armenian", "en": "English", "es": "Spanish", "fr": 
 
 
 def parse():
-    p = argparse.ArgumentParser(prog="dubber", description="Dub a video into another language, in the original voices.")
+    p = argparse.ArgumentParser(prog="masis-dub", description="Dub a video into another language, in the original voices.")
     p.add_argument("video")
     p.add_argument("--lang", required=True, help="target language code, e.g. hy, es, fr, ja")
     p.add_argument("--lang-name", help="how to call the language in the translation prompt (default from the code)")
@@ -52,7 +52,7 @@ def parse():
     p.add_argument("--redo", choices=["separate", "words", "lines", "translation"],
                    help="redo from this step even if it is saved")
     p.add_argument("--soundtrack-only", action="store_true", help=argparse.SUPPRESS)  # stop at work/dub.<lang>.flac
-    p.add_argument("--version", action="version", version=f"dubber {__version__}")
+    p.add_argument("--version", action="version", version=f"masis-dub {__version__}")
     return p.parse_args()
 
 
@@ -95,12 +95,12 @@ def main():
     stem, ext = os.path.splitext(os.path.basename(src))
     tag = f"{a.lang}" + (f".{int(t0)}-{int(t1)}" if ranged else "")
     out = os.path.abspath(a.out or os.path.join(os.path.dirname(src), f"{stem}.{tag}{'.mp4' if ranged else ext}"))
-    work = os.path.abspath(a.work or os.path.join(os.path.dirname(out), f"{stem}.dubber" + (f".{int(t0)}-{int(t1)}" if ranged else "")))
+    work = os.path.abspath(a.work or os.path.join(os.path.dirname(out), f"{stem}.masis-dub" + (f".{int(t0)}-{int(t1)}" if ranged else "")))
     os.makedirs(work, exist_ok=True)
     W = lambda f: os.path.join(work, f)
     order = ["separate", "words", "lines", "translation"]
     redo = set(order[order.index(a.redo):]) if a.redo else set()
-    log(f"dubber {__version__}: {os.path.basename(src)} -> {a.lang}, work folder {work}")
+    log(f"masis-dub {__version__}: {os.path.basename(src)} -> {a.lang}, work folder {work}")
 
     from .separate import audio_stream
     st = audio_stream(src, a.audio_track)

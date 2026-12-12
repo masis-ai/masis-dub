@@ -10,13 +10,23 @@ def log(*a):
     print(f"[{m:02d}:{s:02d}]", *a, flush=True)
 
 
+def setting(name, default=""):
+    """MASIS_DUB_<name> from the environment; DUBBER_<name> (the tool's old name) still works."""
+    return os.environ.get("MASIS_DUB_" + name) or os.environ.get("DUBBER_" + name) or default
+
+
 def home():
-    d = os.environ.get("DUBBER_HOME") or os.path.join(os.path.expanduser("~"), ".dubber")
+    d = setting("HOME")
+    if not d:
+        d = os.path.join(os.path.expanduser("~"), ".masis-dub")
+        old = os.path.join(os.path.expanduser("~"), ".dubber")  # installs from before the rename
+        if not os.path.exists(d) and os.path.isdir(os.path.join(old, "models")):
+            d = old
     os.makedirs(d, exist_ok=True)
     return d
 
 
-# every downloaded model lives under ~/.dubber/models (one folder to delete), unless the user set HF_HOME
+# every downloaded model lives under ~/.masis-dub/models (one folder to delete), unless the user set HF_HOME
 os.environ.setdefault("HF_HOME", os.path.join(home(), "models", "hf"))
 
 

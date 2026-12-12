@@ -1,12 +1,12 @@
-; Windows setup for dubber. Build (on any OS with NSIS):  makensis windows/dubber.nsi
-; Installs per user (no admin): Python env + dubber in %LOCALAPPDATA%\Dubber, a "Dubber" desktop icon you drop a
-; video on, a Send To entry, the `dubber` command, and optionally the translation API keys.
+; Windows setup for masis-dub. Build (on any OS with NSIS):  makensis windows/masis-dub.nsi
+; Installs per user (no admin): Python env + masis-dub in %LOCALAPPDATA%\MasisDub, a "Masis Dub" desktop icon you drop a
+; video on, a Send To entry, the `masis-dub` command, and optionally the translation API keys.
 
 Unicode true
-!define VERSION "0.1.0"
-Name "Dubber ${VERSION}"
-OutFile "dubber-setup-${VERSION}.exe"
-InstallDir "$LOCALAPPDATA\Dubber"
+!define VERSION "0.2.0"
+Name "Masis Dub ${VERSION}"
+OutFile "masis-dub-setup-${VERSION}.exe"
+InstallDir "$LOCALAPPDATA\MasisDub"
 RequestExecutionLevel user
 ShowInstDetails show
 ShowUninstDetails show
@@ -18,10 +18,10 @@ SetCompressor /SOLID lzma
 !include WinMessages.nsh
 
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TITLE "Dubber ${VERSION}"
+!define MUI_WELCOMEPAGE_TITLE "Masis Dub ${VERSION}"
 !define MUI_WELCOMEPAGE_TEXT "Dub a video into another language, in the original voices, on this PC.$\r$\n$\r$\nSetup downloads Python, PyTorch and the rest (about 3 GB, more with an NVIDIA GPU). The voice models (about 6 GB) download the first time you dub a video.$\r$\n$\r$\nAn NVIDIA graphics card is strongly recommended; without one it works, but slowly."
-!define MUI_FINISHPAGE_TITLE "Dubber is installed"
-!define MUI_FINISHPAGE_TEXT "To dub a video, drag it onto the Dubber icon on your desktop (or right-click it > Send to > Dubber) and type the language.$\r$\n$\r$\nIn a terminal: dubber VIDEO --lang es"
+!define MUI_FINISHPAGE_TITLE "Masis Dub is installed"
+!define MUI_FINISHPAGE_TEXT "To dub a video, drag it onto the Masis Dub icon on your desktop (or right-click it > Send to > Masis Dub) and type the language.$\r$\n$\r$\nIn a terminal: masis-dub VIDEO --lang es"
 !define MUI_FINISHPAGE_SHOWREADME "$INSTDIR\src\README.md"
 !define MUI_FINISHPAGE_SHOWREADME_TEXT "Show the README"
 !define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
@@ -43,7 +43,7 @@ Var AKey
 Var OKey
 
 Function KeysPage
-  !insertmacro MUI_HEADER_TEXT "Translation key" "Dubber translates with Claude or OpenAI. Paste one key, or skip and add it later."
+  !insertmacro MUI_HEADER_TEXT "Translation key" "Masis Dub translates with Claude or OpenAI. Paste one key, or skip and add it later."
   nsDialogs::Create 1018
   Pop $Dlg
   ${NSD_CreateLabel} 0 0 100% 12u "Anthropic (Claude) API key  —  console.anthropic.com/settings/keys"
@@ -54,7 +54,7 @@ Function KeysPage
   Pop $0
   ${NSD_CreatePassword} 0 52u 100% 13u ""
   Pop $OField
-  ${NSD_CreateLabel} 0 76u 100% 44u "Keys are saved for your Windows user as ANTHROPIC_API_KEY / OPENAI_API_KEY. Claude is used when both are set. Leave a field empty to keep what is already set. With no key, Dubber uses the Claude Code app (claude) if it is installed."
+  ${NSD_CreateLabel} 0 76u 100% 44u "Keys are saved for your Windows user as ANTHROPIC_API_KEY / OPENAI_API_KEY. Claude is used when both are set. Leave a field empty to keep what is already set. With no key, Masis Dub uses the Claude Code app (claude) if it is installed."
   Pop $0
   nsDialogs::Show
 FunctionEnd
@@ -64,14 +64,14 @@ Function KeysLeave
   ${NSD_GetText} $OField $OKey
 FunctionEnd
 
-Section "Dubber" SecMain
+Section "Masis Dub" SecMain
   SetOutPath "$INSTDIR\src"
   File "..\pyproject.toml"
   File "..\README.md"
   File "..\LICENSE"
   File "..\install.ps1"
-  SetOutPath "$INSTDIR\src\dubber"
-  File "..\dubber\*.py"
+  SetOutPath "$INSTDIR\src\masis_dub"
+  File "..\masis_dub\*.py"
   SetOutPath "$INSTDIR"
   File "dub-video.cmd"
 
@@ -85,30 +85,30 @@ Section "Dubber" SecMain
     System::Call 'Kernel32::SetEnvironmentVariable(t "OPENAI_API_KEY", t "$OKey")'
   ${EndIf}
 
-  DetailPrint "Installing Python, PyTorch and dubber. This downloads a few GB and takes a while..."
-  System::Call 'Kernel32::SetEnvironmentVariable(t "DUBBER_HOME", t "$INSTDIR")'
-  System::Call 'Kernel32::SetEnvironmentVariable(t "DUBBER_SRC", t "$INSTDIR\src")'
+  DetailPrint "Installing Python, PyTorch and masis-dub. This downloads a few GB and takes a while..."
+  System::Call 'Kernel32::SetEnvironmentVariable(t "MASIS_DUB_HOME", t "$INSTDIR")'
+  System::Call 'Kernel32::SetEnvironmentVariable(t "MASIS_DUB_SRC", t "$INSTDIR\src")'
   nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\src\install.ps1"'
   Pop $0
   ${If} $0 != 0
     MessageBox MB_ICONSTOP "Installing the Python packages failed (code $0). The log above shows why. Check your internet connection and run Setup again."
     Abort
   ${EndIf}
-  IfFileExists "$INSTDIR\venv\Scripts\dubber.exe" +3
-    MessageBox MB_ICONSTOP "dubber.exe was not created; the log above shows why."
+  IfFileExists "$INSTDIR\venv\Scripts\masis-dub.exe" +3
+    MessageBox MB_ICONSTOP "masis-dub.exe was not created; the log above shows why."
     Abort
 
-  CreateShortCut "$DESKTOP\Dubber.lnk" "$INSTDIR\dub-video.cmd" "" "$SYSDIR\imageres.dll" 18
-  CreateShortCut "$SENDTO\Dubber.lnk" "$INSTDIR\dub-video.cmd" "" "$SYSDIR\imageres.dll" 18
-  CreateDirectory "$SMPROGRAMS\Dubber"
-  CreateShortCut "$SMPROGRAMS\Dubber\Dubber.lnk" "$INSTDIR\dub-video.cmd" "" "$SYSDIR\imageres.dll" 18
-  CreateShortCut "$SMPROGRAMS\Dubber\Uninstall Dubber.lnk" "$INSTDIR\uninstall.exe"
+  CreateShortCut "$DESKTOP\Masis Dub.lnk" "$INSTDIR\dub-video.cmd" "" "$SYSDIR\imageres.dll" 18
+  CreateShortCut "$SENDTO\Masis Dub.lnk" "$INSTDIR\dub-video.cmd" "" "$SYSDIR\imageres.dll" 18
+  CreateDirectory "$SMPROGRAMS\Masis Dub"
+  CreateShortCut "$SMPROGRAMS\Masis Dub\Masis Dub.lnk" "$INSTDIR\dub-video.cmd" "" "$SYSDIR\imageres.dll" 18
+  CreateShortCut "$SMPROGRAMS\Masis Dub\Uninstall Masis Dub.lnk" "$INSTDIR\uninstall.exe"
 
   WriteUninstaller "$INSTDIR\uninstall.exe"
-  !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Dubber"
-  WriteRegStr HKCU "${UNKEY}" "DisplayName" "Dubber"
+  !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\MasisDub"
+  WriteRegStr HKCU "${UNKEY}" "DisplayName" "Masis Dub"
   WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKCU "${UNKEY}" "Publisher" "dubber"
+  WriteRegStr HKCU "${UNKEY}" "Publisher" "masis.ai"
   WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
   WriteRegStr HKCU "${UNKEY}" "InstallLocation" "$INSTDIR"
   WriteRegDWORD HKCU "${UNKEY}" "NoModify" 1
@@ -118,12 +118,13 @@ Section "Dubber" SecMain
 SectionEnd
 
 Section "Uninstall"
-  Delete "$DESKTOP\Dubber.lnk"
-  Delete "$SENDTO\Dubber.lnk"
-  RMDir /r "$SMPROGRAMS\Dubber"
-  Delete "$PROFILE\.local\bin\dubber.cmd"
+  Delete "$DESKTOP\Masis Dub.lnk"
+  Delete "$SENDTO\Masis Dub.lnk"
+  RMDir /r "$SMPROGRAMS\Masis Dub"
+  Delete "$PROFILE\.local\bin\masis-dub.cmd"
+  Delete "$PROFILE\.local\bin\masis-dub-web.cmd"
   DetailPrint "Removing the Python environment and downloaded models..."
   RMDir /r "$INSTDIR"
-  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Dubber"
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MasisDub"
   ; API keys are left in place: other programs may use them
 SectionEnd

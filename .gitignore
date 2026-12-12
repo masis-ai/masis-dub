@@ -1,8 +1,10 @@
 __pycache__/
 *.pyc
 *.dubber*/
+*.masis-dub*/
 .venv/
 test-output/
 windows/*.exe
 mac/Dubber.app/
+mac/Masis Dub.app/
 .DS_Store

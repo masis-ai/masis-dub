@@ -1,12 +1,26 @@
-# dubber installer for Windows (PowerShell):
-#   powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/masis-ai/dubber/main/install.ps1 | iex"
-# Installs into %USERPROFILE%\.dubber and adds a `dubber` command to %USERPROFILE%\.local\bin.
+# masis-dub installer for Windows (PowerShell):
+#   powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/masis-ai/masis-dub/main/install.ps1 | iex"
+# Installs into %USERPROFILE%\.masis-dub and adds a `masis-dub` command to %USERPROFILE%\.local\bin.
 $ErrorActionPreference = "Stop"
 
-$Repo = if ($env:DUBBER_REPO) { $env:DUBBER_REPO } else { "masis-ai/dubber" }
-$Ref = if ($env:DUBBER_REF) { $env:DUBBER_REF } else { "main" }
-$HomeDir = if ($env:DUBBER_HOME) { $env:DUBBER_HOME } else { Join-Path $env:USERPROFILE ".dubber" }
+function Setting($name, $default) {
+    # MASIS_DUB_<name>; DUBBER_<name> (the tool's old name) still works
+    $v = [Environment]::GetEnvironmentVariable("MASIS_DUB_$name")
+    if (-not $v) { $v = [Environment]::GetEnvironmentVariable("DUBBER_$name") }
+    if ($v) { $v } else { $default }
+}
+$Repo = Setting "REPO" "masis-ai/masis-dub"
+$Ref = Setting "REF" "main"
+$HomeDir = Setting "HOME" (Join-Path $env:USERPROFILE ".masis-dub")
 $BinDir = Join-Path $env:USERPROFILE ".local\bin"
+# installed before the rename (as "dubber" in .dubber): move it over, keeping the downloaded models
+$OldHome = Join-Path $env:USERPROFILE ".dubber"
+if (-not (Test-Path $HomeDir) -and (Test-Path (Join-Path $OldHome "models"))) {
+    Write-Host "Moving $OldHome to $HomeDir" -ForegroundColor Cyan
+    Move-Item $OldHome $HomeDir
+    $OldVenv = Join-Path $HomeDir "venv"
+    if (Test-Path $OldVenv) { Remove-Item -Recurse -Force $OldVenv }
+}
 New-Item -ItemType Directory -Force -Path $HomeDir, $BinDir | Out-Null
 
 function Say($m) { Write-Host $m -ForegroundColor Cyan }
@@ -23,13 +37,14 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
     $env:Path = "$BinDir;$env:Path"
 }
 
-Say "Downloading dubber ($Repo@$Ref)"
-if ($env:DUBBER_SRC) {
-    $Src = $env:DUBBER_SRC
+Say "Downloading masis-dub ($Repo@$Ref)"
+$SrcSetting = Setting "SRC" ""
+if ($SrcSetting) {
+    $Src = $SrcSetting
 } else {
     $Src = Join-Path $HomeDir "src"
-    $zip = Join-Path $env:TEMP "dubber-src.zip"
-    $tmp = Join-Path $env:TEMP "dubber-src"
+    $zip = Join-Path $env:TEMP "masis-dub-src.zip"
+    $tmp = Join-Path $env:TEMP "masis-dub-src"
     Invoke-WebRequest -UseBasicParsing "https://github.com/$Repo/archive/$Ref.zip" -OutFile $zip
     if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
     Expand-Archive $zip -DestinationPath $tmp
@@ -53,18 +68,23 @@ if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
     $TorchIndex = "https://download.pytorch.org/whl/cpu"
 }
 
-Say "Installing dubber (a few minutes)"
+Say "Installing masis-dub (a few minutes)"
 uv pip install --python $Py --quiet torch torchaudio --index-url $TorchIndex
 Check "Installing PyTorch"
 # keep exactly that build while the rest installs
 $Pin = Join-Path $HomeDir "torch-pin.txt"
 & $Py -c "import importlib.metadata as m; print('\n'.join(f'{p}=={m.version(p)}' for p in ('torch', 'torchaudio')))" | Set-Content -Encoding ASCII $Pin
 uv pip install --python $Py --quiet -c $Pin --extra-index-url $TorchIndex --index-strategy unsafe-best-match $Src
-Check "Installing dubber"
+Check "Installing masis-dub"
 
-$shim = Join-Path $BinDir "dubber.cmd"
-Set-Content -Path $shim -Value "@`"$Venv\Scripts\dubber.exe`" %*" -Encoding ASCII
-Set-Content -Path (Join-Path $BinDir "dubber-web.cmd") -Value "@`"$Venv\Scripts\dubber-web.exe`" %*" -Encoding ASCII
+foreach ($cmd in "masis-dub", "masis-dub-web") {
+    Set-Content -Path (Join-Path $BinDir "$cmd.cmd") -Value "@`"$Venv\Scripts\$cmd.exe`" %*" -Encoding ASCII
+}
+# keep the old commands working for anyone who had them
+foreach ($cmd in "dubber", "dubber-web") {
+    $old = Join-Path $BinDir "$cmd.cmd"
+    if (Test-Path $old) { Set-Content -Path $old -Value "@`"$Venv\Scripts\$cmd.exe`" %*" -Encoding ASCII }
+}
 
 $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
 if (-not ($userPath -split ";" | Where-Object { $_ -eq $BinDir })) {
@@ -81,8 +101,8 @@ Done. Translation needs one of these:
   or a local model server such as Ollama (ollama pull qwen2.5:7b): no key needed
 
 Then, in a new terminal:
-  dubber my-video.mkv --lang es
-  dubber my-video.mkv --lang hy --style "simple words for small kids" --start 30 --end 60
+  masis-dub my-video.mkv --lang es
+  masis-dub my-video.mkv --lang hy --style "simple words for small kids" --start 30 --end 60
 
 Models (~6 GB) download on first run into $HomeDir\models.
 "@

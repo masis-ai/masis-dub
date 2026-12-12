@@ -1,16 +1,16 @@
 @echo off
 setlocal EnableExtensions
-title Dubber
-set "DUBBER=%~dp0venv\Scripts\dubber.exe"
+title Masis Dub
+set "MASISDUB=%~dp0venv\Scripts\masis-dub.exe"
 
 if "%~1"=="" (
   echo.
-  echo  Drag a video file onto the Dubber icon to dub it,
-  echo  or right-click a video ^> Send to ^> Dubber.
+  echo  Drag a video file onto the Masis Dub icon to dub it,
+  echo  or right-click a video ^> Send to ^> Masis Dub.
   echo.
-  echo  In a terminal:  dubber VIDEO --lang es
+  echo  In a terminal:  masis-dub VIDEO --lang es
   echo.
-  "%DUBBER%" --help
+  "%MASISDUB%" --help
   echo.
   pause
   exit /b
@@ -36,9 +36,9 @@ if defined DRANGE for /f "tokens=1,2" %%a in ("%DRANGE%") do set "ARGS=%ARGS% --
 
 echo.
 if defined DSTYLE (
-  "%DUBBER%" "%~1" %ARGS% --style "%DSTYLE%"
+  "%MASISDUB%" "%~1" %ARGS% --style "%DSTYLE%"
 ) else (
-  "%DUBBER%" "%~1" %ARGS%
+  "%MASISDUB%" "%~1" %ARGS%
 )
 echo.
 if errorlevel 1 (echo  Something went wrong; the lines above say what.) else (echo  Done. The dubbed video is next to the original.)

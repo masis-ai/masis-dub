@@ -1,13 +1,13 @@
 """Translate every line with Claude, OpenAI or a local model, sized to fit the time the original line takes."""
 import json, os, shutil, subprocess, urllib.request
 
-from .util import log
+from .util import log, setting
 
-MODEL = os.environ.get("DUBBER_CLAUDE_MODEL", "claude-opus-5-5")
-OPENAI_MODEL = os.environ.get("DUBBER_OPENAI_MODEL", "gpt-5")
+MODEL = setting("CLAUDE_MODEL", "claude-opus-5-5")
+OPENAI_MODEL = setting("OPENAI_MODEL", "gpt-5")
 # any OpenAI-compatible server on your machine: Ollama (default), LM Studio (:1234/v1), llama.cpp server (:8080/v1), vLLM
-LOCAL_URL = os.environ.get("DUBBER_LOCAL_URL", "http://localhost:11434/v1").rstrip("/")
-LOCAL_MODEL = os.environ.get("DUBBER_LOCAL_MODEL", "")
+LOCAL_URL = setting("LOCAL_URL", "http://localhost:11434/v1").rstrip("/")
+LOCAL_MODEL = setting("LOCAL_MODEL", "")
 BATCH = 120        # lines per request; earlier lines go along as context
 LOCAL_BATCH = 25   # small models keep up better with fewer lines at once
 
@@ -46,7 +46,7 @@ def local_model():
     ms = local_models()
     if not ms:
         raise SystemExit(f"No local model server at {LOCAL_URL}. Start Ollama (ollama pull qwen2.5:7b) or LM Studio, "
-                         "or set DUBBER_LOCAL_URL to your server's OpenAI-compatible address (ending in /v1).")
+                         "or set MASIS_DUB_LOCAL_URL to your server's OpenAI-compatible address (ending in /v1).")
     chat = [m for m in ms if "embed" not in m.lower()]
     return (chat or ms)[0]
 
@@ -61,7 +61,7 @@ def pick_backend(choice="auto"):
         return "openai"
     if shutil.which("claude"):
         return "claude-code"
-    if os.environ.get("DUBBER_LOCAL_URL") or os.environ.get("DUBBER_LOCAL_MODEL") or local_models():
+    if setting("LOCAL_URL") or setting("LOCAL_MODEL") or local_models():
         return "local"
     raise SystemExit("Translation needs one of: ANTHROPIC_API_KEY (https://console.anthropic.com/settings/keys), "
                      "OPENAI_API_KEY (https://platform.openai.com/api-keys), Claude Code (`claude`), "
@@ -102,7 +102,7 @@ def ask_local(sys_prompt, msg, schema, model):
     """A local model through its OpenAI-compatible API. Asks for the JSON schema; servers that can't do schemas get
     plain JSON mode, then the answer is read leniently."""
     from openai import OpenAI
-    client = OpenAI(base_url=LOCAL_URL, api_key=os.environ.get("DUBBER_LOCAL_KEY", "local"))
+    client = OpenAI(base_url=LOCAL_URL, api_key=setting("LOCAL_KEY", "local"))
     msgs = [{"role": "system", "content": sys_prompt},
             {"role": "user", "content": msg + '\n\nAnswer with only JSON: {"lines": [{"id": <id>, "text": "<translation>"}, ...]}'}]
     try:

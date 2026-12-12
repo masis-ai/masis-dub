@@ -1,6 +1,6 @@
 [project]
-name = "dubber"
-version = "0.1.0"
+name = "masis-dub"
+version = "0.2.0"
 description = "Dub a video into another language: separate voices from background, transcribe, translate with Claude, re-voice every line in each speaker's own voice, mix back."
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
@@ -22,8 +22,11 @@ dependencies = [
 ]
 
 [project.scripts]
-dubber = "dubber.cli:main"
-dubber-web = "dubber.web:main"
+masis-dub = "masis_dub.cli:main"
+masis-dub-web = "masis_dub.web:main"
+# the old names, for installs from before the rename
+dubber = "masis_dub.cli:main"
+dubber-web = "masis_dub.web:main"
 
 [build-system]
 requires = ["hatchling"]

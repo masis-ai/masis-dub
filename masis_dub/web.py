@@ -1,9 +1,9 @@
-"""A small local web page for dubber: pick a video, pick a language, get the dubbed video back.
+"""A small local web page for masis-dub: pick a video, pick a language, get the dubbed video back.
 
-  dubber-web            # opens http://127.0.0.1:8790 in your browser
+  masis-dub-web         # opens http://127.0.0.1:8790 in your browser
 
-Everything runs on this machine, exactly like the `dubber` command. Uploaded videos and results are kept in
-~/.dubber/web/<job>/ until you delete them.
+Everything runs on this machine, exactly like the `masis-dub` command. Uploaded videos and results are kept in
+~/.masis-dub/web/<job>/ until you delete them.
 """
 import argparse, json, os, re, secrets, shutil, subprocess, sys, threading, time, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -23,7 +23,7 @@ LANGS = [("es", "Spanish"), ("fr", "French"), ("de", "German"), ("it", "Italian"
          ("el", "Greek"), ("he", "Hebrew"), ("fa", "Persian")]
 
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>dubber</title><style>
+<title>masis-dub</title><style>
 body{font:15px/1.5 system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 20px;color:#222}
 h1{font-size:22px;margin:0 0 4px}p.sub{color:#666;margin:0 0 24px}
 form{display:grid;gap:12px;padding:18px;border:1px solid #ddd;border-radius:10px}
@@ -35,7 +35,7 @@ button{background:#222;color:#fff;border-color:#222;cursor:pointer}button:disabl
 pre{background:#f5f5f5;padding:10px;border-radius:6px;max-height:180px;overflow:auto;font-size:12px;white-space:pre-wrap}
 .bar{height:6px;background:#eee;border-radius:3px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:#222}
 </style></head><body>
-<h1>dubber</h1><p class="sub">Dub a video into another language, in the original voices, on this computer.</p>
+<h1>masis-dub</h1><p class="sub">Dub a video into another language, in the original voices, on this computer.</p>
 <form id="f">
   <label>Video<input type="file" id="file" accept="video/*,.mkv" required></label>
   <label>Dub into<select id="lang">%LANGS%</select></label>
@@ -82,7 +82,7 @@ def runner():
         src = os.path.join(d, j["name"])
         stem, ext = os.path.splitext(j["name"])
         out = os.path.join(d, f"{stem}.{j['lang']}{ext if ext.lower() in ('.mkv', '.mp4', '.mov') else '.mp4'}")
-        cmd = [sys.executable, "-u", "-m", "dubber.cli", src, "--lang", j["lang"], "--out", out]
+        cmd = [sys.executable, "-u", "-m", "masis_dub.cli", src, "--lang", j["lang"], "--out", out]
         if j.get("style"):
             cmd += ["--style", j["style"]]
         if j.get("tr") and j["tr"] != "auto":
@@ -165,7 +165,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    p = argparse.ArgumentParser(description="dubber in your browser (runs on this machine)")
+    p = argparse.ArgumentParser(description="masis-dub in your browser (runs on this machine)")
     p.add_argument("--port", type=int, default=8790)
     p.add_argument("--no-browser", action="store_true", help="don't open the page")
     a = p.parse_args()
@@ -173,7 +173,7 @@ def main():
     threading.Thread(target=runner, daemon=True).start()
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     url = f"http://127.0.0.1:{a.port}"
-    print(f"dubber web: {url}  (Ctrl+C to stop)", flush=True)
+    print(f"masis-dub web: {url}  (Ctrl+C to stop)", flush=True)
     if not a.no_browser:
         threading.Timer(0.5, webbrowser.open, (url,)).start()
     try:

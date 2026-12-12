@@ -9,10 +9,10 @@ import os, shutil
 import numpy as np
 import soundfile as sf
 
-from .util import ffmpeg, free_gpu, log, models_dir, probe
+from .util import ffmpeg, free_gpu, log, models_dir, probe, setting
 
-INST = os.environ.get("DUBBER_INST_MODEL", "mel_band_roformer_instrumental_bleedless_v3_gabox.ckpt")
-VOC = os.environ.get("DUBBER_VOC_MODEL", "vocals_mel_band_roformer.ckpt")
+INST = setting("INST_MODEL", "mel_band_roformer_instrumental_bleedless_v3_gabox.ckpt")
+VOC = setting("VOC_MODEL", "vocals_mel_band_roformer.ckpt")
 SR = 44100
 CH51 = ["FL", "FR", "FC", "LFE", "SL", "SR"]
 

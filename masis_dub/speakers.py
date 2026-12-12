@@ -21,7 +21,7 @@ def fetch_wiki(url):
     page = urllib.parse.unquote(u.path.split("/wiki/", 1)[1])
     api = f"{u.scheme}://{u.netloc}/api.php?" + urllib.parse.urlencode(
         {"action": "parse", "page": page, "prop": "wikitext", "format": "json", "redirects": 1})
-    req = urllib.request.Request(api, headers={"User-Agent": "dubber"})
+    req = urllib.request.Request(api, headers={"User-Agent": "masis-dub"})
     d = json.loads(urllib.request.urlopen(req, timeout=30).read())
     if "error" in d:
         raise SystemExit(f"wiki: {d['error'].get('info')}")
