@@ -12,7 +12,7 @@
 
 Dub a video into another language, in the original actors' voices, on your own machine.
 
-https://github.com/user-attachments/assets/342702d7-1073-46a0-bcb0-a6f9cf86f56e
+https://github.com/user-attachments/assets/99d06857-9429-45a8-946b-fe6866d1f4b2
 
 <sub>The Sarazanmai trailer in Japanese, then dubbed into English by masis-dub, in the same voices. Turn the sound on.
 Sarazanmai PV © イクニラッパー／シリコマンダーズ, CC BY 3.0.</sub>
