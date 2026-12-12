@@ -31,7 +31,7 @@ What it does:
 2. **Transcribes** every word with its time (faster-whisper large-v3).
 3. **Finds the speakers**: from a script if you give one (`--script`, a fandom wiki script page or a
    `Name: line` text file), otherwise by voice-fingerprint clustering (ECAPA).
-4. **Translates** every line with Claude, sized to fit the time the original line takes.
+4. **Translates** every line with Claude, OpenAI or a local model (Ollama, LM Studio), sized to fit the time the original line takes.
 5. **Re-voices** every line with [OmniVoice](https://github.com/k2-fsa/OmniVoice) zero-shot cloning. Each line is
    cloned from the line's own original audio. If that clip is too short, or has two people in it, the closest clean
    line from the same speaker is used instead. The new line is generated at the original line's length, then
