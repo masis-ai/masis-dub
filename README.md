@@ -7,8 +7,6 @@
 
 # masis-dub
 
-<sub>Formerly called dubber: the old `dubber` command still works.</sub>
-
 Dub a video into another language, in the original actors' voices, on your own machine.
 
 
