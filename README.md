@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.png" alt="masis-dub: auto-dub videos into 600+ languages" width="100%"></p>
+<p align="center"><img src="docs/banner.png" alt="masis-dub: auto-dub videos into 600+ languages" width="520"></p>
 
 <p align="center">
 <a href="#install"><b>Install</b></a> ·
@@ -11,7 +11,7 @@
 
 Dub a video into another language, in the original actors' voices, on your own machine.
 
-<p align="center"><a href="https://github.com/masis-ai/masis-dub/blob/main/docs/demo.mp4"><img src="docs/demo-poster.jpg" alt="Demo video: the same ReLIFE scene in Japanese, then dubbed into English and Armenian" width="100%"></a></p>
+<p align="center"><a href="https://github.com/masis-ai/masis-dub/blob/main/docs/demo.mp4"><img src="docs/demo-poster.jpg" alt="Demo video: the same ReLIFE scene in Japanese, then dubbed into English and Armenian" width="400"></a></p>
 
 <sub>The same 15 seconds of the ReLIFE trailer three times: the Japanese original, then dubbed by masis-dub into English, then Armenian, in the same voices. Click to play, sound on.
 ReLIFE PV © 夜宵草/comico/リライフ研究所, CC BY 3.0.</sub>
