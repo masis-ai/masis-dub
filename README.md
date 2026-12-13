@@ -12,8 +12,8 @@
 Dub a video into another language, in the original actors' voices, on your own machine.
 
 
+https://github.com/user-attachments/assets/3e5be6b7-048a-4e71-9d4f-5f23f2c22aa5
 
-https://github.com/user-attachments/assets/aa783282-82cc-4353-a53a-7020ed7d1c19
 
 
 ```
