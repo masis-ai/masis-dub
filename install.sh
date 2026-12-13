@@ -48,18 +48,44 @@ say "Creating the Python environment"
 uv venv --quiet --allow-existing --python 3.11 "$HOME_DIR/venv"
 PY="$HOME_DIR/venv/bin/python"
 
-# PyTorch comes from its own index (CUDA build on NVIDIA machines); it is resolved together with everything else so
-# no package can swap it for a mismatched build afterwards
+# PyTorch comes from its own index (CUDA build on NVIDIA machines, ROCm build on AMD ones); it is resolved together
+# with everything else so no package can swap it for a mismatched build afterwards.
+# MASIS_DUB_TORCH=cuda|rocm|cpu skips the detection.
 TORCH_INDEX=""
+TORCH_PKGS="torch torchaudio"
+amd_gpu() {
+  # the amdgpu driver's compute device, plus an AMD tool or an AMD display adapter
+  [ -e /dev/kfd ] || return 1
+  command -v rocminfo >/dev/null 2>&1 || command -v amd-smi >/dev/null 2>&1 || command -v rocm-smi >/dev/null 2>&1 && return 0
+  command -v lspci >/dev/null 2>&1 && lspci 2>/dev/null | grep -Ei 'vga|display|3d' | grep -Eqi 'amd|ati'
+}
 case "$(uname -s)" in
   Linux)
-    if command -v nvidia-smi >/dev/null 2>&1; then
-      say "NVIDIA GPU found: using PyTorch with CUDA 12.8"
-      TORCH_INDEX="https://download.pytorch.org/whl/cu128"
-    else
-      say "No NVIDIA GPU found: using CPU PyTorch (works, but slowly)"
-      TORCH_INDEX="https://download.pytorch.org/whl/cpu"
-    fi ;;
+    GPU="${MASIS_DUB_TORCH:-}"
+    if [ -z "$GPU" ]; then
+      if command -v nvidia-smi >/dev/null 2>&1; then GPU=cuda
+      elif amd_gpu; then GPU=rocm
+      else GPU=cpu; fi
+    fi
+    case "$GPU" in
+      cuda)
+        say "NVIDIA GPU: using PyTorch with CUDA 12.8"
+        TORCH_INDEX="https://download.pytorch.org/whl/cu128" ;;
+      rocm)
+        say "AMD GPU: using PyTorch with ROCm 7.2"
+        TORCH_INDEX="https://download.pytorch.org/whl/rocm7.2"
+        # that index has newer torch builds than torchaudio ones, and torchaudio doesn't pin torch: keep them paired
+        TORCH_PKGS="torch==2.11.0 torchaudio==2.11.0"
+        if [ ! -r /dev/kfd ] || [ ! -w /dev/kfd ]; then
+          echo "  Your user can't open /dev/kfd yet, so the GPU won't be used. Fix it with:"
+          echo "    sudo usermod -aG render,video \$USER    (then log out and back in)"
+        fi ;;
+      cpu)
+        if [ -n "${MASIS_DUB_TORCH:-}" ]; then say "Using CPU PyTorch (works, but slowly)"
+        else say "No NVIDIA or AMD GPU found: using CPU PyTorch (works, but slowly)"; fi
+        TORCH_INDEX="https://download.pytorch.org/whl/cpu" ;;
+      *) echo "MASIS_DUB_TORCH must be cuda, rocm or cpu"; exit 1 ;;
+    esac ;;
   Darwin)
     say "macOS: using PyTorch with the Apple GPU (MPS)" ;;
 esac
@@ -68,7 +94,7 @@ say "Installing masis-dub with the $VOICE voice model (a few minutes)"
 # the two voice models need different transformers versions: only one is installed at a time
 uv pip uninstall --python "$PY" --quiet "$OTHER" 2>/dev/null || true
 if [ -n "$TORCH_INDEX" ]; then
-  uv pip install --python "$PY" --quiet torch torchaudio --index-url "$TORCH_INDEX"
+  uv pip install --python "$PY" --quiet $TORCH_PKGS --index-url "$TORCH_INDEX"
   # keep exactly that build while the rest installs
   "$PY" -c "import importlib.metadata as m; print('\n'.join(f'{p}=={m.version(p)}' for p in ('torch', 'torchaudio')))" \
     > "$HOME_DIR/torch-pin.txt"

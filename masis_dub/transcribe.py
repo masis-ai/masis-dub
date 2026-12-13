@@ -6,10 +6,11 @@ def transcribe(y16, language=None, prompt=None, model=None):
     """-> ([(start, end, word)], language)"""
     from faster_whisper import WhisperModel
     import torch
-    if torch.cuda.is_available():
+    # faster-whisper's CUDA build needs NVIDIA; on AMD (ROCm PyTorch reports the GPU as "cuda" too) it runs on the CPU
+    if torch.cuda.is_available() and not getattr(torch.version, "hip", None):
         tries = [("cuda", "float16"), ("cuda", "int8_float16"), ("cpu", "int8")]
         default = "large-v3"
-    else:  # Mac / CPU: turbo is ~6x faster and its word times are as good
+    else:  # Mac / AMD / CPU: turbo is ~6x faster and its word times are as good
         tries = [("cpu", "int8")]
         default = "large-v3-turbo"
     name = model or default

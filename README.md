@@ -41,8 +41,9 @@ macOS:
 curl -LsSf https://raw.githubusercontent.com/masis-ai/masis-dub/main/install.sh | sh
 ```
 
-Linux: the same command. With an NVIDIA GPU (found through `nvidia-smi`) it installs PyTorch for CUDA 12.8,
-otherwise the CPU build, which works but is much slower.
+Linux: the same command. With an NVIDIA GPU (found through `nvidia-smi`) it installs PyTorch for CUDA 12.8, with an
+AMD GPU (the amdgpu driver's `/dev/kfd`) PyTorch for ROCm 7.2, otherwise the CPU build, which works but is much slower.
+Set `MASIS_DUB_TORCH=cuda`, `rocm` or `cpu` to choose yourself.
 
 Windows: download **masis-dub-setup.exe** from the
 [latest release](https://github.com/masis-ai/masis-dub/releases/latest) and run it. It asks for a translation key,
@@ -64,7 +65,8 @@ pip install "masis-dub[omnivoice] @ git+https://github.com/masis-ai/masis-dub"
 That gives you the `masis-dub` and `masis-dub-web` commands, with the default voice model (`[qwen3]` instead
 installs the other one, see [Voice models](#voice-models)). ffmpeg is used from your system if it's installed, otherwise
 a static build is downloaded on the first run. On Linux with an NVIDIA GPU, install the CUDA build of PyTorch first
-(`pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu128`) so pip doesn't pick another one.
+(`pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu128`) so pip doesn't pick another one;
+with an AMD GPU, the ROCm build (`--index-url https://download.pytorch.org/whl/rocm7.2`).
 
 With the installers, everything goes into `~/.masis-dub`: a Python environment made with [uv](https://docs.astral.sh/uv/), and the models
 (about 6 GB), which download on the first run. To uninstall, delete `~/.masis-dub` and `~/.local/bin/masis-dub`.
@@ -86,6 +88,10 @@ Transcription always runs locally (faster-whisper), whatever you pick for transl
 
 **Hardware:**
 - An NVIDIA GPU with 8 GB or more is best: a 20-minute episode takes about 15–25 minutes.
+- AMD GPUs on Linux work through ROCm (new, not yet tested by us: reports welcome). Separation and voices run on
+  the GPU and transcription on the CPU. Your user needs access to the GPU (`sudo usermod -aG render,video $USER`, then
+  log in again). Cards that ROCm doesn't list as supported may need `HSA_OVERRIDE_GFX_VERSION` set, for example
+  `10.3.0` for RX 6000 cards or `11.0.0` for RX 7000 cards. AMD GPUs on Windows aren't supported yet.
 - Apple Silicon Macs work. Separation and voices run on the GPU (MPS) and transcription on the CPU, so it is
   several times slower. Try `--quick` and a short range first.
 - CPU-only machines work, but slowly.
