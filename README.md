@@ -11,10 +11,10 @@
 
 Dub a video into another language, in the original actors' voices, on your own machine.
 
-https://github.com/user-attachments/assets/1c55965d-2b64-44bd-a9f4-437581cf7a3d
+<p align="center"><a href="https://github.com/masis-ai/masis-dub/blob/main/docs/demo.mp4"><img src="docs/demo-poster.jpg" alt="Demo video: the ReLIFE trailer in Japanese, then dubbed into English and Armenian" width="100%"></a></p>
 
-<sub>The Sarazanmai trailer in Japanese, then dubbed into English by masis-dub, in the same voices. Turn the sound on.
-Sarazanmai PV © イクニラッパー／シリコマンダーズ, CC BY 3.0.</sub>
+<sub>The ReLIFE trailer: the Japanese original, then dubbed by masis-dub into English and then Armenian, in the same voices. Click to play, sound on.
+ReLIFE PV © 夜宵草/comico/リライフ研究所, CC BY 3.0.</sub>
 
 ```
 masis-dub episode.mkv --lang es
