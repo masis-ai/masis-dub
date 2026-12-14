@@ -15,6 +15,22 @@ def setting(name, default=""):
     return os.environ.get("MASIS_DUB_" + name) or os.environ.get("DUBBER_" + name) or default
 
 
+def cpu_only():
+    """MASIS_DUB_CPU=1 (or --cpu): run every model on the CPU, for GPUs too old or too small to use."""
+    return setting("CPU").strip().lower() not in ("", "0", "false", "no")
+
+
+def hide_gpus():
+    """Make every library see no GPU. Must run before torch is imported to cover CUDA and ROCm."""
+    os.environ["MASIS_DUB_CPU"] = "1"
+    os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
+    os.environ["HIP_VISIBLE_DEVICES"] = "-1"
+
+
+if cpu_only():
+    hide_gpus()
+
+
 def home():
     d = setting("HOME")
     if not d:
@@ -73,6 +89,8 @@ def probe(src):
 
 def device():
     import torch
+    if cpu_only():
+        return "cpu"
     if torch.cuda.is_available():
         return "cuda"
     if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():

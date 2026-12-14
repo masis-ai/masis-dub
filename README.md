@@ -42,7 +42,7 @@ curl -LsSf https://raw.githubusercontent.com/masis-ai/masis-dub/main/install.sh 
 
 Linux: the same command. With an NVIDIA GPU (found through `nvidia-smi`) it installs PyTorch for CUDA 12.8, with an
 AMD GPU (the amdgpu driver's `/dev/kfd`) PyTorch for ROCm 7.2, otherwise the CPU build, which works but is much slower.
-Set `MASIS_DUB_TORCH=cuda`, `rocm` or `cpu` to choose yourself.
+Set `MASIS_DUB_TORCH=cuda`, `rocm` or `cpu` to choose yourself (on Windows, `cuda` or `cpu`).
 
 Windows: download **masis-dub-setup.exe** from the
 [latest release](https://github.com/masis-ai/masis-dub/releases/latest) and run it. It asks for a translation key,
@@ -94,6 +94,9 @@ Transcription always runs locally (faster-whisper), whatever you pick for transl
 - Apple Silicon Macs work. Separation and voices run on the GPU (MPS) and transcription on the CPU, so it is
   several times slower. Try `--quick` and a short range first.
 - CPU-only machines work, but slowly.
+- Older or small graphics cards (for example a GTX 650 with 2 GB or an RX 560 with 4 GB) can't run the models: add
+  `--cpu` (or set `MASIS_DUB_CPU=1`, or tick **Use the CPU only** on the masis-dub-web page) to leave the card alone and
+  run everything on the CPU.
 
 ## Use
 

@@ -63,7 +63,13 @@ Check "Creating the Python environment"
 $Py = Join-Path $Venv "Scripts\python.exe"
 
 # PyTorch comes from its own index, resolved together with everything else so nothing can swap it afterwards
-if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
+# MASIS_DUB_TORCH=cuda|cpu skips the detection (cpu: a smaller download, for GPUs too old or too small to use)
+$Torch = (Setting "TORCH" "").ToLower()
+if ($Torch -and $Torch -ne "cuda" -and $Torch -ne "cpu") { Write-Host "MASIS_DUB_TORCH must be cuda or cpu" -ForegroundColor Red; exit 1 }
+if ($Torch -eq "cpu") {
+    Say "Using CPU PyTorch, as MASIS_DUB_TORCH asks (works, but slowly)"
+    $TorchIndex = "https://download.pytorch.org/whl/cpu"
+} elseif ($Torch -eq "cuda" -or (Get-Command nvidia-smi -ErrorAction SilentlyContinue)) {
     Say "NVIDIA GPU found: using PyTorch with CUDA 12.8"
     $TorchIndex = "https://download.pytorch.org/whl/cu128"
 } else {

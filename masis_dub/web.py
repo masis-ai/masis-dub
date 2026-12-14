@@ -9,7 +9,7 @@ import argparse, json, os, re, secrets, shutil, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlparse
 
-from .util import home
+from .util import cpu_only, home
 
 ROOT = os.path.join(home(), "web")
 jobs = {}           # id -> {"name", "lang", "state", "log": [...], "out", "proc"}
@@ -43,6 +43,7 @@ pre{background:#f5f5f5;padding:10px;border-radius:6px;max-height:180px;overflow:
     <option value="api">Claude (API key)</option><option value="claude-code">Claude Code (claude)</option>
     <option value="openai">OpenAI (API key)</option><option value="local">Local model (Ollama, LM Studio, ...)</option></select></label>
   <label>Wording style (optional)<input id="style" placeholder="e.g. simple words for small kids"></label>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="cpu"%CPU%>Use the CPU only (slower; for older or small graphics cards)</label>
   <button id="go">Dub video</button>
   <div class="bar" id="up" hidden><i></i></div>
 </form>
@@ -52,7 +53,7 @@ const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&
 $('#f').onsubmit=e=>{
   e.preventDefault();
   const f=$('#file').files[0]; if(!f)return;
-  const q=new URLSearchParams({name:f.name,lang:$('#lang').value,style:$('#style').value,tr:$('#tr').value});
+  const q=new URLSearchParams({name:f.name,lang:$('#lang').value,style:$('#style').value,tr:$('#tr').value,cpu:$('#cpu').checked?'1':''});
   const x=new XMLHttpRequest(); x.open('POST','/jobs?'+q);
   $('#go').disabled=true; $('#up').hidden=false;
   x.upload.onprogress=e=>{if(e.lengthComputable)$('#up i').style.width=(e.loaded/e.total*100)+'%'};
@@ -87,6 +88,8 @@ def runner():
             cmd += ["--style", j["style"]]
         if j.get("tr") and j["tr"] != "auto":
             cmd += ["--translator", j["tr"]]
+        if j.get("cpu"):
+            cmd += ["--cpu"]
         j["state"] = "dubbing"
         p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                              env=dict(os.environ, PYTHONUNBUFFERED="1"))
@@ -117,7 +120,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/":
             opts = "".join(f'<option value="{c}">{n}</option>' for c, n in LANGS)
-            return self.send(200, PAGE.replace("%LANGS%", opts), "text/html; charset=utf-8")
+            return self.send(200, PAGE.replace("%LANGS%", opts).replace("%CPU%", " checked" if cpu_only() else ""), "text/html; charset=utf-8")
         if path == "/jobs":
             return self.send(200, [{"id": k, **{x: v[x] for x in ("name", "lang", "state", "log")}}
                                    for k, v in reversed(list(jobs.items()))])
@@ -158,7 +161,8 @@ class Handler(BaseHTTPRequestHandler):
                 f.write(b)
                 left -= len(b)
         jobs[jid] = {"name": name, "lang": lang, "style": (q.get("style") or "")[:300],
-                     "tr": q.get("tr") if q.get("tr") in ("auto", "api", "claude-code", "openai", "local") else "auto", "state": "waiting", "log": []}
+                     "tr": q.get("tr") if q.get("tr") in ("auto", "api", "claude-code", "openai", "local") else "auto",
+                     "cpu": q.get("cpu") == "1", "state": "waiting", "log": []}
         with lock:
             queue.append(jid)
         self.send(201, {"id": jid})

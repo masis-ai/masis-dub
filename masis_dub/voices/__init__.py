@@ -45,6 +45,9 @@ class VoiceModel:
 
 def device():
     import torch
+    from ..util import cpu_only
+    if cpu_only():
+        return "cpu", torch.float32
     if torch.cuda.is_available():
         return "cuda:0", torch.float16
     if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():

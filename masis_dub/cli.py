@@ -14,7 +14,7 @@ import numpy as np
 import soundfile as sf
 
 from . import __version__
-from .util import ffmpeg, load_json, log, probe, resample, save_json
+from .util import cpu_only, ffmpeg, hide_gpus, load_json, log, probe, resample, save_json
 
 LANG_NAMES = {"hy": "Eastern Armenian", "en": "English", "es": "Spanish", "fr": "French", "de": "German",
               "it": "Italian", "pt": "Portuguese", "ru": "Russian", "uk": "Ukrainian", "tr": "Turkish",
@@ -37,6 +37,8 @@ def parse():
     p.add_argument("--out", help="output video path")
     p.add_argument("--work", help="work folder (default: next to the output)")
     p.add_argument("--audio-track", type=int, help="ffprobe stream index of the audio track to use")
+    p.add_argument("--cpu", action="store_true",
+                   help="run everything on the CPU (slow; for GPUs that are too old or have under ~6 GB)")
     p.add_argument("--quick", action="store_true", help="separate a stereo mix in one pass, even for 5.1 (faster)")
     p.add_argument("--speakers", type=int, help="number of speakers when there is no script (default: detect)")
     p.add_argument("--diarizer", choices=["auto","ecapa","sortformer","community"], default="auto",
@@ -85,6 +87,9 @@ def mux(src, info, st, dub, out, ranged, t0, t1, lang):
 
 def main():
     a = parse()
+    if a.cpu or cpu_only():
+        hide_gpus()   # before anything imports torch
+        log("CPU only: the graphics card is not used")
     if a.local_url or a.local_model:
         from . import translate as tr_mod
         if a.local_url:
