@@ -9,6 +9,7 @@ dependencies = [
   "torch>=2.4",
   "torchaudio>=2.4",
   "numpy",
+  "scipy",
   "soundfile",
   "scikit-learn",
   "audio-separator[cpu]>=0.49",

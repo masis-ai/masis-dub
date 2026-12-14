@@ -2,6 +2,12 @@
 
 Use `--redo lines` to rerun detection on a saved project. Save existing edits separately first. A supplied script takes precedence over automatic detection. Without a script, ECAPA computes voice fingerprints. Sortformer can add local turn boundaries. Its four channels are local to overlapping 24-second windows, so they never serve as persistent cast IDs.
 
+## Automatic voice matching
+
+With no speaker count supplied, the detector compares ECAPA fingerprints at the original speed and at 80% speed. The second pass is local and only affects matching. The reference audio and timecodes remain unchanged. Two cuts of the same clustering tree let the detector group weak takes while keeping similar voices separate when each has enough consistent examples. A brief response usually joins an existing voice. Several matching short responses can establish a new one.
+
+Lines within a confirmed turn vote together. Short replies get a small preference for voices heard nearby. Across turns, the detector looks for the best sequence of speakers, penalizing assignments that contradict a detected change. When only one voice profile exists, a change can introduce one reusable alternate label for review. An explicit `--speakers` count still uses fixed-count clustering.
+
 ## Optional models
 
 - `--diarizer sortformer --diarizer-model /path/to/sort.onnx` uses the [cgus ONNX export of NVIDIA Sortformer 2.1](https://huggingface.co/cgus/diar_streaming_sortformer_4spk-v2.1-onnx/tree/6418561696a11506e38eb0babd64d7d1081554d5). Tested SHA-256 is `82b9c735e1cfc6b36b4ff8a994d9a0573e922d0e80a58a8553b2c58f7aff0c00`. Auto mode uses the same file at `~/.masis-dub/models/turns/sort.onnx` when installed. It falls back to ECAPA if unavailable. Explicit model selection reports failures. Use `--diarizer ecapa` to disable turn inference.
@@ -21,10 +27,10 @@ Run `python -m unittest discover -s tests` for the offline regression suite. Nev
 
 I marked 84 adjacent cue pairs as same-speaker or speaker-change based on the clips, captions and dialogue. For each original cue, I used the new line containing its midpoint, or the closest line if that fell in a gap. I then compared the two speaker IDs for each pair. These pairs were selected during development. This checks continuity on the examples and is not a diarization error rate or an independent accuracy estimate.
 
-| Clip | Pairs | Previous ECAPA errors | With Sortformer | With Sortformer and dialogue analysis |
+| Clip | Pairs | Previous combined errors | New audio and Sortformer errors | New combined errors |
 | --- | ---: | ---: | ---: | ---: |
-| Sprite Fright | 32 | 13 | 9 | 3 |
-| The Amazing Digital Circus | 33 | 6 | 6 | 4 |
-| KPop Demon Hunters | 19 | 4 | 3 | 0 |
+| Sprite Fright | 32 | 3 | 2 | 0 |
+| The Amazing Digital Circus | 33 | 4 | 1 | 0 |
+| KPop Demon Hunters | 19 | 0 | 1 | 0 |
 
-The combined run used saved dialogue decisions so reruns would be comparable. It did not use visual votes. The separate visual trial found no reliable tracks in the first two clips and only four lines with mouth activity in the third. All seven remaining disagreements in this check were unnecessary speaker changes. The text model can produce different decisions on fresh jobs. Always check fast exchanges manually.
+Both combined runs used the same saved dialogue decisions without visual votes. These checks measure adjacent changes only. They cannot verify that a speaker returning later in a recording keeps the right voice. Unseen clips, overlapping voices, and fresh dialogue decisions can give different results.

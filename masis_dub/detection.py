@@ -3,6 +3,7 @@
 import os
 import re
 
+from .identity import identify
 from .speakers import MAX_LINE, cluster, cut_lines, pick_references, spoken_span
 from .turns import Turns
 from .util import log, models_dir
@@ -120,20 +121,23 @@ def reconstruct(lines, turns, hints, fp, voc, sr):
 
 
 def assign(lines, fp, threshold, count):
-    cluster(lines, fp, threshold, count)
+    if count is None:
+        identify(lines, fp, threshold)
+    else:
+        cluster(lines, fp, threshold, count)
     raw = [l["speaker"] for l in lines]
-    next_id = len(set(raw))
-    # Only change local assignments when the streams agree. Never join two
-    # text spans merely because their fingerprints happen to match.
+
+    # Automatic matching already pools same-speaker turns. Apply local
+    # continuity here only for explicit fixed-count clustering.
     for i, l in enumerate(lines):
         l["confidence"] = "medium"
-        if l["b"] - l["a"] < 1 or l["emb"] is None:
+        if l["b"] - l["a"] < 1 or l["emb"] is None or l.get("conflict"):
             l["confidence"] = "low"
         if not i:
             continue
         prev = lines[i - 1]
         state = l.get("boundary")
-        if state == "same":
+        if state == "same" and count is not None:
             if (
                 l["b"] - l["a"] >= 1
                 and prev["b"] - prev["a"] < 1
@@ -145,10 +149,7 @@ def assign(lines, fp, threshold, count):
         elif state == "conflict" or (state == "change" and prev["speaker"] == l["speaker"]):
             l["confidence"] = "low"
             l["conflict"] = True
-            if state == "change" and not count:
-                next_id += 1
-                l["speaker"] = f"Speaker {next_id}"
-        elif state == "change" and raw[i] != raw[i - 1] and l["b"] - l["a"] >= 1:
+        elif state == "change" and l["confidence"] != "low" and raw[i] != raw[i - 1]:
             l["confidence"] = "high"
     # Stable, consecutive labels in order of first appearance.
     names = {}

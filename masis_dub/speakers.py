@@ -188,7 +188,15 @@ class Fingerprint:
         self.y16 = resample(voc, sr, 16000)
 
     def __call__(self, a, b):
-        x = self.torch.tensor(self.y16[int(a * 16000):int(b * 16000)])
+        return self._encode(self.y16[int(a * 16000):int(b * 16000)])
+
+    def slower(self, a, b):
+        """Second view for identity matching only. Never retime reference audio."""
+        from scipy.signal import resample_poly
+        return self._encode(resample_poly(self.y16[int(a * 16000):int(b * 16000)], 5, 4))
+
+    def _encode(self, samples):
+        x = self.torch.tensor(samples)
         if len(x) < 1600:
             return None
         with self.torch.no_grad():
