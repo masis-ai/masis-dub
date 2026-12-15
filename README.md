@@ -181,5 +181,3 @@ masis-dub's own code is licensed under Apache-2.0. It downloads and runs these m
 - Claude (Anthropic API) or OpenAI: translation
 
 Only dub videos you have the right to use. A cloned voice belongs to its owner.
-
-For enterprise use, see [masis.ai/pricing](https://masis.ai/pricing/).
