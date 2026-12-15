@@ -2,7 +2,8 @@
 
 <p align="center">
 <a href="#install"><b>Install</b></a> ·
-<a href="https://github.com/masis-ai/masis-dub/releases/latest"><b>Windows installer</b></a>
+<a href="https://github.com/masis-ai/masis-dub/releases/latest"><b>Windows installer</b></a> ·
+<a href="https://masis.ai/examples/"><b>Examples</b></a>
 </p>
 
 # masis-dub
@@ -180,3 +181,5 @@ masis-dub's own code is licensed under Apache-2.0. It downloads and runs these m
 - Claude (Anthropic API) or OpenAI: translation
 
 Only dub videos you have the right to use. A cloned voice belongs to its owner.
+
+For enterprise use, see [masis.ai/pricing](https://masis.ai/pricing/).
